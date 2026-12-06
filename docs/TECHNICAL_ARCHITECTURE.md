@@ -1,0 +1,166 @@
+# Technical Architecture — Version 1
+
+## 1. Architecture decision
+
+Version 1 is a local-only offline-first PWA. The browser/device is the execution environment and IndexedDB is the system of record on that device. No PHP API, MySQL server, cloud database, or synchronisation service is included.
+
+## 2. Logical architecture
+
+```text
+PWA UI (HTML/CSS/JS)
+        |
+        v
+Application Services / Business Rules
+        |
+        +--> Billing calculations
+        +--> Daily trip and payment logic
+        +--> Folder/search logic
+        +--> PDF generation
+        +--> Backup/restore
+        |
+        v
+Repository / Data Access Layer
+        |
+        v
+IndexedDB (local device database)
+
+Service Worker --> cached app shell/offline launch
+Local file handling --> PDFs, logo, stamp/signature, backup archives
+```
+
+Each device has an independent local database. There is no shared data layer in Version 1.
+
+## 3. Suggested source structure
+
+```text
+Nikhil_Transports_Billing/
+├── AGENTS.md
+├── PRD.md
+├── TECHNICAL_ARCHITECTURE.md
+├── DATA_MODEL.md
+├── DEVELOPMENT_PLAN.md
+├── QA_TEST_PLAN.md
+├── ANTIGRAVITY_START_PROMPT.md
+├── README.md
+├── index.html
+├── manifest.webmanifest
+├── service-worker.js
+├── assets/
+│   ├── images/
+│   └── fonts/
+├── src/
+│   ├── app/
+│   ├── components/
+│   ├── pages/
+│   ├── services/
+│   │   ├── billing/
+│   │   ├── trips/
+│   │   ├── payments/
+│   │   ├── pdf/
+│   │   └── backup/
+│   ├── repositories/
+│   ├── database/
+│   │   ├── db.js
+│   │   ├── schema.js
+│   │   └── migrations/
+│   ├── utils/
+│   └── styles/
+└── tests/
+    ├── unit/
+    └── integration/
+```
+
+This is a proposed structure. Inspect the actual project before creating or moving files.
+
+## 4. Layer responsibilities
+
+### UI layer
+Renders pages/forms, gathers user input, displays validation/errors/status. It must not contain direct IndexedDB transaction logic.
+
+### Application services
+Implements business workflows: create bill, calculate totals, fetch monthly supporting trips, record payment, create backup, restore backup.
+
+### Repository layer
+Encapsulates IndexedDB CRUD/query operations and transaction boundaries. UI and business services use repositories rather than accessing IndexedDB directly.
+
+### Database layer
+Owns database opening, schema versioning, indexes, and migrations. Never drop/reset user data as a migration shortcut.
+
+### PWA layer
+Service worker caches only the app shell and safe static assets. Do not cache sensitive generated bills/backups in a public/shared cache by default.
+
+## 5. Data and transaction rules
+
+- Use UUIDs for primary identifiers.
+- Store dates in a consistent canonical format; keep business date separate from creation/update timestamps.
+- Store money as integer paise or use a rigorously consistent decimal representation.
+- Use IndexedDB transactions for related writes.
+- Recalculate derived totals from source rows or maintain them with tested recalculation logic.
+- Store invoice snapshots independently of later mutable trip records.
+- Preserve historical company/vehicle labels on trip rows.
+- Use soft deletion/change journal where needed for audit and historical backup reconstruction.
+
+## 6. Backup architecture
+
+```text
+IndexedDB + local assets/PDFs
+          |
+          v
+Backup snapshot builder (cutoff + scope)
+          |
+          v
+Manifest + data + files
+          |
+          v
+Password-based archive encryption
+          |
+          v
+SHA-256 checksum and verification
+          |
+          v
+Local backup file + Backup History
+          |
+          v
+User manually uploads to private Telegram channel
+```
+
+### Manifest minimum
+- Application/product identifier and backup format version
+- Backup UUID
+- Backup type
+- Scheduled backup date
+- Actual generated timestamp
+- Scope/period start and end
+- Parent/base backup IDs for incremental archives
+- Change cursor/sequence range
+- Record counts by entity
+- Asset/file list and sizes
+- Schema version
+- Encryption format/parameters (never the password/key)
+- SHA-256 checksum (stored externally or in a clearly defined non-recursive scheme)
+
+### Incremental correctness
+Incrementals need a durable change journal with monotonic sequence/cursor and tombstones. Failed backup attempts must not advance the last-successful cursor. Consolidated fulls must be independently restorable for their declared scope. Historical cutoff reconstruction must account for late edits and deletions.
+
+## 7. Security
+
+- Use a reviewed library/standard for authenticated password-based encryption. Do not invent cryptography.
+- Use a strong key derivation function supported by the selected format/library, with per-archive random salt and secure parameters. The user's password remains the same; derived encryption keys/salts may differ per archive.
+- Never store the password in plaintext.
+- Validate archive contents before importing.
+- Protect against path traversal/zip-slip during extraction.
+- Limit archive sizes and validate file types.
+- Restore into staging and swap only after validation.
+- Never log secrets.
+
+## 8. PWA constraints
+
+- PWA offline support requires secure context (normally HTTPS for deployed origin; localhost is accepted for development).
+- IndexedDB storage is browser-managed and may be cleared/evicted.
+- Request persistent storage where supported and show quota/usage.
+- Browser download/share behaviour differs by platform; test Windows and Android.
+- PWA scheduled work is not guaranteed while fully closed. Check schedule on launch and while active. A native/OS scheduler is a separate approved enhancement.
+
+## 9. Future sync compatibility (not implemented)
+
+Keep UUIDs, created/updated timestamps, versions, soft-delete markers, and repository boundaries. Do not add API calls or cloud credentials in Version 1. Future sync can later add a transport adapter and conflict-resolution layer without coupling billing calculations to the network.

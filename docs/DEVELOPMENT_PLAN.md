@@ -1,0 +1,102 @@
+# Development Plan
+
+## Working rule
+Build in small, testable phases. Do not generate the whole application in one pass. Before each phase, inspect current files and summarize intended changes. Keep `AGENTS.md` and `PRD.md` aligned with owner-confirmed decisions.
+
+## Phase 0 — Project inspection and technical spike *(Completed)*
+- Read AGENTS.md and PRD.md.
+- Inspect repository and current runtime.
+- Confirm target browsers/platforms for Windows and Android.
+- Evaluate IndexedDB wrapper, PDF library, archive/encryption library, and file storage strategy.
+- Prototype encrypted backup/restore and offline PWA capability before committing to a library.
+- Present findings and risks; do not start full feature coding until architecture is approved.
+
+**Exit criteria:** agreed dependency list, folder structure, IndexedDB strategy, backup encryption feasibility, and platform limitations documented.
+
+## Phase 1 — Foundation *(Completed)*
+- App shell, navigation, responsive layout.
+- PWA manifest and service worker.
+- IndexedDB open/version/migration framework.
+- Repository layer and error handling.
+- Currency/date utilities.
+- Basic dashboard placeholders.
+
+**Exit criteria:** installable app shell, offline relaunch after initial caching, database migration tests.
+
+## Phase 2 — Master data *(Completed)*
+- Business profile/settings.
+- Company management.
+- Vehicle management.
+- Logo and combined stamp/signature asset management.
+
+**Exit criteria:** CRUD, search, deactivation, historical snapshots test.
+
+## Phase 3 — Daily Trips *(Completed)*
+- Year/month/date file hierarchy.
+- Create/rename/edit/delete daily files.
+- Entry Date change confirmation and relocation.
+- Trip entry with vehicle/company autofill.
+- LOCAL/MONTHLY payment behaviour.
+- Payment ledger.
+- Trip summaries and filters.
+
+**Exit criteria:** date hierarchy and payment-date/trip-date test cases pass.
+
+## Phase 4 — Bills
+- Local Bill entry and A4 PDF.
+- Monthly Bill company/date-range selection.
+- Supporting trip pagination and totals.
+- Amount-in-words.
+- Invoice number handling.
+- Stamp/signature checkbox.
+- Immutable bill snapshots.
+
+**Exit criteria:** PDF visual review and arithmetic test cases pass.
+
+## Phase 5 — Folders and search
+- Folder CRUD and move.
+- All Bills.
+- Search/filter.
+- Safe delete and Unfiled behaviour.
+
+**Exit criteria:** cross-folder All Bills and deletion safety tests pass.
+
+## Phase 6 — Offline hardening
+- App-shell caching.
+- Storage persistence request and quota display.
+- Offline tests on Windows and Android.
+- File download/share behaviour tests.
+- Error recovery.
+
+**Exit criteria:** documented supported browser matrix and offline acceptance suite passes.
+
+## Phase 7 — Backup & Restore
+- Finalise backup manifest and archive format.
+- Master password setup and safe handling.
+- Full and incremental snapshot engine.
+- Change journal and historical cutoff reconstruction.
+- Last-day-of-month scheduler checks.
+- Missed-backup detection.
+- Filename generation using scheduled date.
+- SHA-256 and archive verification.
+- Backup History.
+- Manual Telegram upload guidance and confirmation.
+- Staging restore and safety backup.
+
+**Exit criteria:** restore drill succeeds for annual full + consolidated full + incremental chain; missed backup cutoff test passes; no data loss on failed restore.
+
+## Phase 8 — Release preparation
+- End-to-end regression.
+- Accessibility/responsive review.
+- User guide.
+- Windows/Android install instructions.
+- Clean-device backup restore test.
+- Final release checklist.
+
+## Rules for each implementation task
+1. Identify phase and requirements.
+2. List files/data structures to change.
+3. Implement narrowly.
+4. Run tests.
+5. Report what changed, test results, and unresolved issues.
+6. Update docs only for approved decisions.

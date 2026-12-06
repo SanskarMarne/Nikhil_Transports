@@ -1,0 +1,22 @@
+{
+  "name": "nikhil-transports-billing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first PWA billing and transport management application for Nikhil Transports (Version 1).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "idb": "^8.0.3"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.5",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}

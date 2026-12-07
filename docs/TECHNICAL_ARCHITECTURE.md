@@ -86,15 +86,19 @@ Encapsulates IndexedDB CRUD/query operations and transaction boundaries. UI and 
 ### Database layer
 Owns database opening, schema versioning, indexes, and migrations (`v001_initial.js`, `v002_billing_foundation.js` bringing `nikhil_transports_db` to `DB_VERSION = 2`). Never drop/reset user data as a migration shortcut.
 
-### Phase 4 Stage 1 — Bill Management Foundation Components
+### Phase 4 Stage 1 & 2 — Bill Management & Local Bill Components
 - **Repositories**: `BillRepository`, `BillLineItemRepository`, `BillTripLinkRepository`, `BillFolderRepository`, and `InvoiceSequenceRepository` — all writes atomically logged in `change_journal`.
 - **Services**:
   - `src/services/billing/invoiceNumberService.js`: Transactionally allocates unique continuous device-local invoice numbers (`reset_policy: 'NEVER'`) with collision skipping against `bills.by_invoice_number`.
   - `src/services/billing/billCalculator.js`: Integer-paise totals and Indian currency amount-in-words.
-  - `src/services/billing/billSnapshotService.js`: Captures immutable `issued_snapshot_json` (business profile, bank/GSTIN, logo/stamp metadata, receiver/company, design defaults, amounts, transportation rows).
-  - `src/services/billing/billFoundationService.js`: Bill statistics, cross-folder search/listing, transactional bill creation (`bills` + `bill_line_items` / `bill_trip_links`), and active `MONTHLY` company selector preparation (`COM-XXX | Name`).
+  - `src/services/billing/billSnapshotService.js`: Captures immutable `issued_snapshot_json` (business profile, bank/GSTIN, logo/stamp metadata, receiver/company including contact person & GSTIN, design defaults, amounts, transportation rows).
+  - `src/services/billing/billFoundationService.js`: Bill statistics, cross-folder search/listing, transactional bill creation (`bills` + `bill_line_items` / `bill_trip_links`), and shared active `LOCAL` / `MONTHLY` company selectors (`COM-XXX | Name`).
+  - `src/services/billing/localBillService.js`: Local Bill validation (`LOCAL` Customer Company required), creation, safe revision handling (`issued_snapshot_json` preserved on `ISSUED` bills with `revision_history`), and soft deletion without altering companies, trips, or reusing invoice numbers.
   - `src/services/folders/folderService.js`: Reuses `bill_folders` and moves bills to `Unfiled` (`folder_id: null`) on folder deletion.
-- **UI**: `src/pages/billManagementPage.js` (`#/bills`) provides bill statistics, invoice sequence readiness, and navigation to billing workflows without implementing Stage 2+ forms or PDF generation yet.
+- **UI**:
+  - `src/components/invoicePreview.js`: Shared A4 portrait black-and-white ruled invoice renderer supporting live background colour preview (`#FFFFFF` default) and optional combined Proprietor Stamp & Signature PNG (standard layout proportions pending owner's original reference image).
+  - `src/pages/billManagementPage.js` (`#/bills`): Bill statistics, Local Bills search/filter table, and View (with Original vs Revision toggle) / Edit / Delete actions.
+  - `src/pages/localBillPage.js` (`#/local-bill`): Local Bill creation/editing screen with searchable `LOCAL` company dropdown (`COM-XXX | Name`), inline `+ Add New Company`, manual transportation rows, and live A4 preview.
 
 ### PWA layer
 Service worker caches only the app shell and safe static assets. Do not cache sensitive generated bills/backups in a public/shared cache by default.

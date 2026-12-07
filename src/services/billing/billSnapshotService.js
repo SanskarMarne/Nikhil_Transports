@@ -52,8 +52,10 @@ export async function buildBillSnapshot({
     },
     receiver: {
       name: receiver?.name || company?.name || '',
-      address: receiver?.address || company?.address || '',
-      contact: receiver?.contact || company?.mobile || '',
+      address: receiver?.address ?? company?.address ?? '',
+      contact: receiver?.contact ?? company?.mobile ?? '',
+      contact_person: receiver?.contact_person ?? company?.contact_person ?? '',
+      gstin: receiver?.gstin ?? company?.gstin ?? '',
       company_id: company?.id || null,
       company_code: company?.company_code || null,
       company_type: company?.company_type || null

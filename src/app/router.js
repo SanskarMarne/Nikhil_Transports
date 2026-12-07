@@ -1,34 +1,38 @@
 import { ROUTES, getRouteById } from './routes.js';
 
 /**
- * Offline-safe hash router (`#/dashboard`, `#/daily-trips`, etc.).
+ * Offline-safe hash router (`#/dashboard`, `#/local-bill?id=...`, etc.).
  */
 export function createRouter(onRouteChange) {
   function parseHash() {
     const raw = window.location.hash.replace(/^#\/?/, '').trim();
-    const matched = ROUTES.find((r) => r.id === raw);
-    return matched ? matched.id : 'dashboard';
+    const [routePart, queryPart = ''] = raw.split('?');
+    const matched = ROUTES.find((r) => r.id === routePart);
+    const route = getRouteById(matched ? matched.id : 'dashboard');
+    const params = Object.fromEntries(new URLSearchParams(queryPart));
+    return { ...route, params };
   }
 
-  function navigate(routeId) {
+  function navigate(routeId, params = null) {
     const route = getRouteById(routeId);
-    const targetHash = `#/${route.id}`;
+    const query = params && Object.keys(params).length > 0 ? `?${new URLSearchParams(params)}` : '';
+    const targetHash = `#/${route.id}${query}`;
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     } else {
-      onRouteChange(route);
+      onRouteChange(parseHash());
     }
   }
 
   function start() {
     window.addEventListener('hashchange', () => {
-      onRouteChange(getRouteById(parseHash()));
+      onRouteChange(parseHash());
     });
     if (!window.location.hash) {
       window.location.replace('#/dashboard');
     }
-    onRouteChange(getRouteById(parseHash()));
+    onRouteChange(parseHash());
   }
 
-  return { navigate, start, getCurrentRoute: () => getRouteById(parseHash()) };
+  return { navigate, start, getCurrentRoute: parseHash };
 }

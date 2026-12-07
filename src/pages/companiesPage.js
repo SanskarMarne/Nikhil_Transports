@@ -107,6 +107,16 @@ export async function renderCompaniesPage(container, context) {
           value: editingCompany?.mobile || ''
         }
       });
+      const gstinInput = el('input', {
+        className: 'input',
+        attrs: {
+          id: 'co-gstin',
+          type: 'text',
+          maxlength: '15',
+          placeholder: 'Optional 15-char GSTIN',
+          value: editingCompany?.gstin || ''
+        }
+      });
       const addressInput = el('textarea', {
         className: 'textarea',
         attrs: { id: 'co-address', placeholder: 'Optional billing address' }
@@ -128,6 +138,7 @@ export async function renderCompaniesPage(container, context) {
                   company_type: typeSelect.value,
                   contact_person: contactInput.value,
                   mobile: mobileInput.value,
+                  gstin: gstinInput.value,
                   address: addressInput.value
                 };
                 if (isEdit) {
@@ -178,6 +189,10 @@ export async function renderCompaniesPage(container, context) {
             el('div', { className: 'form-field' }, [
               el('label', { className: 'form-label', text: 'Mobile / Phone', attrs: { for: 'co-mobile' } }),
               mobileInput
+            ]),
+            el('div', { className: 'form-field' }, [
+              el('label', { className: 'form-label', text: 'GSTIN (optional)', attrs: { for: 'co-gstin' } }),
+              gstinInput
             ]),
             el('div', { className: 'form-field form-field--full' }, [
               el('label', { className: 'form-label', text: 'Address', attrs: { for: 'co-address' } }),

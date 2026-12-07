@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError } from '../../utils/errors.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../utils/errors.js';
 import { normalizeText } from '../../utils/sanitize.js';
 import {
   normalizeCode,
@@ -10,6 +10,7 @@ import {
 export const COMPANY_TYPES = Object.freeze(['LOCAL', 'MONTHLY']);
 
 const AUTO_CODE_REGEX = /^COM-(\d+)$/;
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
 export function createCompanyService({ repos }) {
   /**
@@ -76,6 +77,12 @@ export function createCompanyService({ repos }) {
     const contactPerson = validateMaxLength(normalizeText(input.contact_person), 100, 'Contact Person');
     const mobile = validateMaxLength(normalizeText(input.mobile), 30, 'Contact Number');
     const address = validateMaxLength(normalizeText(input.address), 400, 'Address');
+    const gstin = normalizeText(input.gstin).toUpperCase();
+    if (gstin && !GSTIN_REGEX.test(gstin)) {
+      throw new ValidationError(
+        'Company GSTIN must follow the valid 15-character format (e.g. 27AAAAA0000A1Z5).'
+      );
+    }
 
     const existing = await repos.companies.findByCode(companyCode, { includeDeleted: true });
     if (existing) {
@@ -88,6 +95,7 @@ export function createCompanyService({ repos }) {
       contact_person: contactPerson,
       mobile,
       address,
+      gstin,
       company_type: companyType,
       is_active: true
     });
@@ -112,12 +120,22 @@ export function createCompanyService({ repos }) {
     const contactPerson = validateMaxLength(normalizeText(input.contact_person), 100, 'Contact Person');
     const mobile = validateMaxLength(normalizeText(input.mobile), 30, 'Contact Number');
     const address = validateMaxLength(normalizeText(input.address), 400, 'Address');
+    const gstin =
+      input.gstin !== undefined
+        ? normalizeText(input.gstin).toUpperCase()
+        : existing.gstin || '';
+    if (gstin && !GSTIN_REGEX.test(gstin)) {
+      throw new ValidationError(
+        'Company GSTIN must follow the valid 15-character format (e.g. 27AAAAA0000A1Z5).'
+      );
+    }
 
     return repos.companies.update(id, {
       name,
       contact_person: contactPerson,
       mobile,
       address,
+      gstin,
       company_type: companyType
     });
   }

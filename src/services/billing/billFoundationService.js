@@ -115,6 +115,27 @@ export function createBillFoundationService({
   }
 
   /**
+   * Reusable selector helper for Local Bills: active LOCAL companies formatted as "COM-001 | ABC Company".
+   */
+  async function getActiveLocalCompanyOptions(search = '') {
+    const companies = await companyService.listCompanies({
+      search,
+      type: 'LOCAL',
+      status: 'ACTIVE'
+    });
+    return companies.map((c) => ({
+      id: c.id,
+      company_code: c.company_code,
+      name: c.name,
+      address: c.address || '',
+      mobile: c.mobile || '',
+      contact_person: c.contact_person || '',
+      gstin: c.gstin || '',
+      label: `${c.company_code} | ${c.name}`
+    }));
+  }
+
+  /**
    * Reusable selector helper for Monthly Bills: active MONTHLY companies formatted as "COM-001 | Name".
    */
   async function getActiveMonthlyCompanyOptions(search = '') {
@@ -130,6 +151,7 @@ export function createBillFoundationService({
       address: c.address || '',
       mobile: c.mobile || '',
       contact_person: c.contact_person || '',
+      gstin: c.gstin || '',
       label: `${c.company_code} | ${c.name}`
     }));
   }
@@ -197,7 +219,7 @@ export function createBillFoundationService({
       'readwrite'
     );
     const donePromise = tx.done;
-    donePromise.catch(() => {});
+    donePromise.catch(() => { });
 
     try {
       if (cleanFolderId) {
@@ -227,7 +249,9 @@ export function createBillFoundationService({
       const receiver = {
         name: normalizeText(receiverName) || company?.name || '',
         address: normalizeText(receiverAddress) || company?.address || '',
-        contact: normalizeText(receiverContact) || company?.mobile || ''
+        contact: normalizeText(receiverContact) || company?.mobile || '',
+        contact_person: company?.contact_person || '',
+        gstin: company?.gstin || ''
       };
 
       const snapshotItems = validType === 'LOCAL' ? lineItems : linkedTrips;
@@ -259,6 +283,8 @@ export function createBillFoundationService({
           company_id: company?.id || null,
           company_code_snapshot: company?.company_code || null,
           company_name_snapshot: company?.name || null,
+          company_contact_person_snapshot: receiver.contact_person,
+          company_gstin_snapshot: receiver.gstin,
           receiver_name: receiver.name,
           receiver_address: receiver.address,
           receiver_contact: receiver.contact,
@@ -271,7 +297,10 @@ export function createBillFoundationService({
           include_proprietor_stamp: Boolean(includeProprietorStamp),
           background_color: cleanBg,
           generated_pdf_asset_id: null,
+          revision_number: 0,
+          revision_history: [],
           issued_snapshot_json: snapshotJson,
+          active_snapshot_json: snapshotJson,
           last_modified_device_id: deviceId || null
         },
         { tx }
@@ -328,6 +357,7 @@ export function createBillFoundationService({
   return {
     getBillStatistics,
     listBills,
+    getActiveLocalCompanyOptions,
     getActiveMonthlyCompanyOptions,
     getBillWithDetails,
     createBillFoundation

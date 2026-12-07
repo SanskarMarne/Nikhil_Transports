@@ -49,14 +49,14 @@ Build in small, testable phases. Do not generate the whole application in one pa
   - Continuous non-resetting device invoice numbering with duplicate prevention.
   - Immutable `issued_snapshot_json` preparation and active `MONTHLY` company selector helper.
   - Bill Management Dashboard (`#/bills`) with bill statistics and navigation links.
-- **Stage 2+** *(Pending approval)*:
-  - Local Bill entry and A4 PDF.
-  - Monthly Bill company/date-range selection.
-  - Supporting trip pagination and totals.
-  - Amount-in-words.
-  - Invoice number handling.
-  - Stamp/signature checkbox.
-  - Immutable bill snapshots.
+- **Stage 2 — Local Bill Creation *(Completed)***:
+  - Shared Customer Companies integration (`LOCAL` searchable dropdown `COM-001 | Name`, inline `+ Add New Company`, optional `gstin`).
+  - Local Bill creation, safe revision editing (preserving original `issued_snapshot_json`), and confirmation-guarded deletion (`localBillService.js`).
+  - Shared A4 black-and-white ruled invoice preview (`invoicePreview.js`) with `bill_design_settings` background colour (`#FFFFFF` default) and unchecked-by-default Stamp & Signature toggle.
+  - Local Bill Management search/filter & View/Edit/Delete actions on `billManagementPage.js`.
+- **Stage 3+ — Monthly Bill & Client-Side A4 PDF Export** *(Pending approval)*:
+  - Monthly Bill company/date-range selection and supporting trip pagination.
+  - Client-side offline A4 PDF binary generation and download/sharing.
 
 **Exit criteria:** PDF visual review and arithmetic test cases pass.
 

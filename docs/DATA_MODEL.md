@@ -33,6 +33,7 @@ This is a logical model, not a final IndexedDB schema. The agent must inspect re
 - contact_person
 - mobile
 - address
+- gstin (optional 15-character GSTIN)
 - company_type (`LOCAL` / `MONTHLY`)
 - is_active
 - created_at
@@ -100,9 +101,11 @@ This is a logical model, not a final IndexedDB schema. The agent must inspect re
 - bill_name (optional display/search label)
 - invoice_number (unique, continuous sequence with configurable prefix)
 - invoice_date (`YYYY-MM-DD`)
-- company_id (nullable for Local Bills)
+- company_id (references `companies.id`; required for Local Bills & Monthly Bills)
 - company_code_snapshot
 - company_name_snapshot
+- company_contact_person_snapshot
+- company_gstin_snapshot
 - receiver_name
 - receiver_address
 - receiver_contact
@@ -115,7 +118,10 @@ This is a logical model, not a final IndexedDB schema. The agent must inspect re
 - include_proprietor_stamp (boolean)
 - background_color (default `#FFFFFF`)
 - generated_pdf_asset_id (references `assets.id`, nullable)
-- issued_snapshot_json (immutable snapshot of business profile, bank/GSTIN, logo/stamp metadata, receiver, amounts, and transportation items)
+- revision_number (integer; `0` on initial issue, incremented on explicit revisions)
+- revision_history (array of `{ revision_number, revised_at, correction_reason, snapshot }`)
+- issued_snapshot_json (immutable original issued snapshot of business profile, bank/GSTIN, logo/stamp metadata, receiver/company, design defaults, amounts, and transportation items)
+- active_snapshot_json (latest active snapshot including any explicit revisions)
 - last_modified_device_id
 - version
 - deleted_at

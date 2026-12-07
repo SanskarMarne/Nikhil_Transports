@@ -20,8 +20,8 @@ export const ROUTES = Object.freeze([
     label: 'Create Local Bill',
     shortLabel: 'Local Bill',
     section: 'Billing & Trips',
-    phase: 'Phase 4 · Stage 2',
-    description: 'Manual local transportation invoice and single-page A4 PDF.'
+    phase: 'Ready',
+    description: 'Manual local transportation invoice using LOCAL Customer Companies.'
   },
   {
     id: 'monthly-bill',

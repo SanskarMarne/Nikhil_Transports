@@ -13,12 +13,14 @@ import { createPaymentLedgerService } from './services/payments/paymentLedgerSer
 import { createTripReportService } from './services/trips/tripReportService.js';
 import { createInvoiceNumberService } from './services/billing/invoiceNumberService.js';
 import { createBillFoundationService } from './services/billing/billFoundationService.js';
+import { createLocalBillService } from './services/billing/localBillService.js';
 import { createFolderService } from './services/folders/folderService.js';
 import { createAppShell } from './app/navigation.js';
 import { createRouter } from './app/router.js';
 import { registerAppServiceWorker } from './services/pwa/swRegister.js';
 import { renderDashboardPage } from './pages/dashboardPage.js';
 import { renderBillManagementPage } from './pages/billManagementPage.js';
+import { renderLocalBillPage } from './pages/localBillPage.js';
 import { renderDailyTripsPage } from './pages/dailyTripsPage.js';
 import { renderCompaniesPage } from './pages/companiesPage.js';
 import { renderVehiclesPage } from './pages/vehiclesPage.js';
@@ -55,6 +57,7 @@ async function bootstrap() {
     businessProfileService,
     companyService
   });
+  const localBillService = createLocalBillService({ repos, billFoundationService });
   const folderService = createFolderService({ repos });
 
   const services = {
@@ -67,6 +70,7 @@ async function bootstrap() {
     tripReportService: createTripReportService({ repos }),
     invoiceNumberService,
     billFoundationService,
+    localBillService,
     folderService
   };
 
@@ -75,7 +79,7 @@ async function bootstrap() {
   let activePageCleanup = null;
 
   const shell = createAppShell(rootEl, {
-    onNavigate: (routeId) => router.navigate(routeId),
+    onNavigate: (routeId, params) => router.navigate(routeId, params),
     onInstallClick: async () => {
       if (!deferredInstallPrompt) return;
       deferredInstallPrompt.prompt();
@@ -111,7 +115,8 @@ async function bootstrap() {
     const context = {
       repos,
       services,
-      navigate: (id) => router.navigate(id),
+      route,
+      navigate: (id, params) => router.navigate(id, params),
       swStatus
     };
 
@@ -121,6 +126,8 @@ async function bootstrap() {
         maybeCleanup = await renderDashboardPage(pageContainer, context);
       } else if (route.id === 'bills') {
         maybeCleanup = await renderBillManagementPage(pageContainer, context);
+      } else if (route.id === 'local-bill') {
+        maybeCleanup = await renderLocalBillPage(pageContainer, context);
       } else if (route.id === 'daily-trips') {
         maybeCleanup = await renderDailyTripsPage(pageContainer, context);
       } else if (route.id === 'companies') {

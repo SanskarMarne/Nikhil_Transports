@@ -912,21 +912,62 @@
   text-align: center;
 }
 
+.invoice-a4-supporting {
+  margin-top: 16px;
+}
+
+.inv-supporting-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1.5px solid #000000;
+}
+
+.inv-supporting-table-wrap {
+  flex: 1;
+}
+
+.inv-supporting-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1.5px solid #000000;
+  background: rgba(0, 0, 0, 0.04);
+  font-size: 11.5px;
+}
+
+.inv-page-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 12px;
+  border-top: 1px solid #000000;
+  font-size: 10.5px;
+  color: #000000;
+}
+
 @media print {
+
   .sidebar,
   .topbar,
   .mobile-bottom-nav,
   .no-print {
     display: none !important;
   }
+
   .main-area {
     margin-left: 0 !important;
     padding-bottom: 0 !important;
   }
+
   .invoice-preview-shell {
     padding: 0;
     background: transparent;
   }
+
   .invoice-a4-sheet {
     box-shadow: none;
     max-width: 100%;

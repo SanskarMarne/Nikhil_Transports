@@ -28,7 +28,7 @@ export const ROUTES = Object.freeze([
     label: 'Create Monthly Bill',
     shortLabel: 'Monthly',
     section: 'Billing & Trips',
-    phase: 'Phase 4 · Stage 3',
+    phase: 'Ready',
     description: 'Company monthly invoice with snapshotted supporting trip pages.'
   },
   {

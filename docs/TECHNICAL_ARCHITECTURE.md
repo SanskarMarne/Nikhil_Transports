@@ -86,19 +86,21 @@ Encapsulates IndexedDB CRUD/query operations and transaction boundaries. UI and 
 ### Database layer
 Owns database opening, schema versioning, indexes, and migrations (`v001_initial.js`, `v002_billing_foundation.js` bringing `nikhil_transports_db` to `DB_VERSION = 2`). Never drop/reset user data as a migration shortcut.
 
-### Phase 4 Stage 1 & 2 — Bill Management & Local Bill Components
+### Phase 4 Stages 1, 2 & 3 — Bill Management, Local Bill & Monthly Bill Components
 - **Repositories**: `BillRepository`, `BillLineItemRepository`, `BillTripLinkRepository`, `BillFolderRepository`, and `InvoiceSequenceRepository` — all writes atomically logged in `change_journal`.
 - **Services**:
   - `src/services/billing/invoiceNumberService.js`: Transactionally allocates unique continuous device-local invoice numbers (`reset_policy: 'NEVER'`) with collision skipping against `bills.by_invoice_number`.
   - `src/services/billing/billCalculator.js`: Integer-paise totals and Indian currency amount-in-words.
-  - `src/services/billing/billSnapshotService.js`: Captures immutable `issued_snapshot_json` (business profile, bank/GSTIN, logo/stamp metadata, receiver/company including contact person & GSTIN, design defaults, amounts, transportation rows).
+  - `src/services/billing/billSnapshotService.js`: Captures immutable `issued_snapshot_json` (business profile, bank/GSTIN, logo/stamp metadata, receiver/company including contact person & GSTIN, billing period, Page 1 main row, design defaults, amounts, transportation/trip rows).
   - `src/services/billing/billFoundationService.js`: Bill statistics, cross-folder search/listing, transactional bill creation (`bills` + `bill_line_items` / `bill_trip_links`), and shared active `LOCAL` / `MONTHLY` company selectors (`COM-XXX | Name`).
   - `src/services/billing/localBillService.js`: Local Bill validation (`LOCAL` Customer Company required), creation, safe revision handling (`issued_snapshot_json` preserved on `ISSUED` bills with `revision_history`), and soft deletion without altering companies, trips, or reusing invoice numbers.
+  - `src/services/billing/monthlyBillService.js`: Inclusive date-range Daily Trips retrieval for active `MONTHLY` companies, previously-billed trip identification via `bill_trip_links` (allowing multi-bill linking without mutating trips/payments), supporting-page pagination (`paginateSupportingTrips`), safe revision handling, and soft deletion.
   - `src/services/folders/folderService.js`: Reuses `bill_folders` and moves bills to `Unfiled` (`folder_id: null`) on folder deletion.
 - **UI**:
-  - `src/components/invoicePreview.js`: Shared A4 portrait black-and-white ruled invoice renderer supporting live background colour preview (`#FFFFFF` default) and optional combined Proprietor Stamp & Signature PNG (standard layout proportions pending owner's original reference image).
-  - `src/pages/billManagementPage.js` (`#/bills`): Bill statistics, Local Bills search/filter table, and View (with Original vs Revision toggle) / Edit / Delete actions.
+  - `src/components/invoicePreview.js`: Shared A4 portrait black-and-white ruled invoice renderer supporting live background colour preview (`#FFFFFF` default), optional combined Proprietor Stamp & Signature PNG, and Monthly Bill Page 1 + paginated Supporting Trip-Detail Pages (Page 2 onwards).
+  - `src/pages/billManagementPage.js` (`#/bills`): Bill statistics, Local Bills & Monthly Bills search/filter tables, and multi-page View (with Original vs Revision toggle) / Edit / Delete actions.
   - `src/pages/localBillPage.js` (`#/local-bill`): Local Bill creation/editing screen with searchable `LOCAL` company dropdown (`COM-XXX | Name`), inline `+ Add New Company`, manual transportation rows, and live A4 preview.
+  - `src/pages/monthlyBillPage.js` (`#/monthly-bill`): Monthly Bill creation/editing screen with searchable `MONTHLY` company dropdown (`COM-XXX | Name`), inclusive Start/End Date trip retrieval, previously-billed indicators, Page 1 service description, and live multi-page preview.
 
 ### PWA layer
 Service worker caches only the app shell and safe static assets. Do not cache sensitive generated bills/backups in a public/shared cache by default.

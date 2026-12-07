@@ -14,6 +14,7 @@ import { createTripReportService } from './services/trips/tripReportService.js';
 import { createInvoiceNumberService } from './services/billing/invoiceNumberService.js';
 import { createBillFoundationService } from './services/billing/billFoundationService.js';
 import { createLocalBillService } from './services/billing/localBillService.js';
+import { createMonthlyBillService } from './services/billing/monthlyBillService.js';
 import { createFolderService } from './services/folders/folderService.js';
 import { createAppShell } from './app/navigation.js';
 import { createRouter } from './app/router.js';
@@ -21,6 +22,7 @@ import { registerAppServiceWorker } from './services/pwa/swRegister.js';
 import { renderDashboardPage } from './pages/dashboardPage.js';
 import { renderBillManagementPage } from './pages/billManagementPage.js';
 import { renderLocalBillPage } from './pages/localBillPage.js';
+import { renderMonthlyBillPage } from './pages/monthlyBillPage.js';
 import { renderDailyTripsPage } from './pages/dailyTripsPage.js';
 import { renderCompaniesPage } from './pages/companiesPage.js';
 import { renderVehiclesPage } from './pages/vehiclesPage.js';
@@ -58,6 +60,7 @@ async function bootstrap() {
     companyService
   });
   const localBillService = createLocalBillService({ repos, billFoundationService });
+  const monthlyBillService = createMonthlyBillService({ repos, billFoundationService });
   const folderService = createFolderService({ repos });
 
   const services = {
@@ -71,6 +74,7 @@ async function bootstrap() {
     invoiceNumberService,
     billFoundationService,
     localBillService,
+    monthlyBillService,
     folderService
   };
 
@@ -128,6 +132,8 @@ async function bootstrap() {
         maybeCleanup = await renderBillManagementPage(pageContainer, context);
       } else if (route.id === 'local-bill') {
         maybeCleanup = await renderLocalBillPage(pageContainer, context);
+      } else if (route.id === 'monthly-bill') {
+        maybeCleanup = await renderMonthlyBillPage(pageContainer, context);
       } else if (route.id === 'daily-trips') {
         maybeCleanup = await renderDailyTripsPage(pageContainer, context);
       } else if (route.id === 'companies') {

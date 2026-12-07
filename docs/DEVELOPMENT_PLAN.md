@@ -54,9 +54,13 @@ Build in small, testable phases. Do not generate the whole application in one pa
   - Local Bill creation, safe revision editing (preserving original `issued_snapshot_json`), and confirmation-guarded deletion (`localBillService.js`).
   - Shared A4 black-and-white ruled invoice preview (`invoicePreview.js`) with `bill_design_settings` background colour (`#FFFFFF` default) and unchecked-by-default Stamp & Signature toggle.
   - Local Bill Management search/filter & View/Edit/Delete actions on `billManagementPage.js`.
-- **Stage 3+ — Monthly Bill & Client-Side A4 PDF Export** *(Pending approval)*:
-  - Monthly Bill company/date-range selection and supporting trip pagination.
-  - Client-side offline A4 PDF binary generation and download/sharing.
+- **Stage 3 — Monthly Bill Creation *(Completed)***:
+  - Searchable active `MONTHLY` company selector (`COM-001 | Name`) and inclusive Start/End Date Daily Trips retrieval (`monthlyBillService.js`).
+  - Previously billed trip identification via `bill_trip_links` with non-blocking warning and multi-bill linking support.
+  - Single-page Page 1 Main Invoice + automatically paginated Supporting Trip-Detail Pages (`Page 2..N`) in `invoicePreview.js` without double-counting totals.
+  - Immutable Monthly Bill + trip snapshots, safe revision lifecycle, and Monthly Bills management on `billManagementPage.js`.
+- **Stage 4 — Client-Side A4 PDF Generation & Download/Share** *(Pending approval)*:
+  - Offline client-side A4 PDF binary generation (`BILL_PDF` asset storage) and download/share.
 
 **Exit criteria:** PDF visual review and arithmetic test cases pass.
 

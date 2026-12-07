@@ -110,6 +110,11 @@ This is a logical model, not a final IndexedDB schema. The agent must inspect re
 - receiver_address
 - receiver_contact
 - folder_id (nullable for Unfiled; references `bill_folders.id`)
+- period_start (nullable `YYYY-MM-DD`, Monthly Bill inclusive billing start date)
+- period_end (nullable `YYYY-MM-DD`, Monthly Bill inclusive billing end date)
+- main_row_date (Monthly Bill Page 1 service date)
+- main_row_particulars (Monthly Bill Page 1 informational description; does not add to total)
+- trip_count_snapshot (integer count of linked trips for Monthly Bills)
 - previous_balance_paise
 - current_bill_amount_paise
 - total_amount_paise

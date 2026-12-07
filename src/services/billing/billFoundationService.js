@@ -189,6 +189,10 @@ export function createBillFoundationService({
     previousBalancePaise = 0,
     lineItems = [],
     linkedTrips = [],
+    periodStart = null,
+    periodEnd = null,
+    mainRowDate = '',
+    mainRowParticulars = '',
     billStatus = 'ISSUED',
     includeProprietorStamp = true,
     backgroundColor = '#FFFFFF'
@@ -254,7 +258,20 @@ export function createBillFoundationService({
         gstin: company?.gstin || ''
       };
 
-      const snapshotItems = validType === 'LOCAL' ? lineItems : linkedTrips;
+      const snapshotItems =
+        validType === 'LOCAL'
+          ? lineItems
+          : linkedTrips.map((t, i) => ({
+              source_trip_id: t.id,
+              serial_number: i + 1,
+              line_date: t.entry_date,
+              trip_date: t.entry_date,
+              particulars: t.particulars || '',
+              vehicle_type: t.vehicle_type_snapshot || '',
+              vehicle_number: t.vehicle_number_snapshot || '',
+              amount_paise: t.charges_paise
+            }));
+
       const snapshotJson = await buildBillSnapshot({
         repos,
         profile,
@@ -269,6 +286,17 @@ export function createBillFoundationService({
         },
         totals,
         items: snapshotItems,
+        billingPeriod:
+          validType === 'MONTHLY' && periodStart && periodEnd
+            ? { start_date: periodStart, end_date: periodEnd }
+            : null,
+        mainRow:
+          validType === 'MONTHLY'
+            ? {
+                date: normalizeText(mainRowDate),
+                particulars: normalizeText(mainRowParticulars)
+              }
+            : null,
         tx
       });
 
@@ -289,6 +317,11 @@ export function createBillFoundationService({
           receiver_address: receiver.address,
           receiver_contact: receiver.contact,
           folder_id: cleanFolderId,
+          period_start: validType === 'MONTHLY' ? periodStart : null,
+          period_end: validType === 'MONTHLY' ? periodEnd : null,
+          main_row_date: validType === 'MONTHLY' ? normalizeText(mainRowDate) : '',
+          main_row_particulars: validType === 'MONTHLY' ? normalizeText(mainRowParticulars) : '',
+          trip_count_snapshot: validType === 'MONTHLY' ? linkedTrips.length : 0,
           previous_balance_paise: totals.previous_balance_paise,
           current_bill_amount_paise: totals.current_bill_amount_paise,
           total_amount_paise: totals.total_amount_paise,

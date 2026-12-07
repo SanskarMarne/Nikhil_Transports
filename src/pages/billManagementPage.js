@@ -25,6 +25,7 @@ export async function renderBillManagementPage(container, context) {
   async function openViewBillModal(bill) {
     const details = await services.billFoundationService.getBillWithDetails(bill.id);
     const fullBill = details.bill;
+    const isMonthly = fullBill.bill_type === 'MONTHLY';
     const originalSnapshot = fullBill.issued_snapshot_json;
     const latestSnapshot = fullBill.active_snapshot_json || fullBill.issued_snapshot_json;
     const hasRevisions = (fullBill.revision_number || 0) > 0;
@@ -44,9 +45,13 @@ export async function renderBillManagementPage(container, context) {
       const totalsSnap = snap?.totals || {};
       const itemsSnap = showingOriginal
         ? snap?.items || []
-        : details.lineItems.length > 0
-          ? details.lineItems
-          : snap?.items || [];
+        : isMonthly
+          ? details.tripLinks.length > 0
+            ? details.tripLinks
+            : snap?.items || []
+          : details.lineItems.length > 0
+            ? details.lineItems
+            : snap?.items || [];
 
       const [logoUrl, stampUrl] = await Promise.all([
         services.assetService.getAssetDataUrl(profileSnap.logo_asset_id),
@@ -84,17 +89,24 @@ export async function renderBillManagementPage(container, context) {
       }
 
       renderInvoicePreview(previewContainer, {
+        billType: fullBill.bill_type,
         profile: profileSnap,
         logoUrl,
         stampUrl,
         invoiceNumber: fullBill.invoice_number,
         invoiceDate: snap?.invoice_date || fullBill.invoice_date,
         receiverName: receiverSnap.name || fullBill.receiver_name,
+        receiverCompanyCode: receiverSnap.company_code || fullBill.company_code_snapshot || '',
         receiverAddress: receiverSnap.address ?? fullBill.receiver_address,
         receiverContact: receiverSnap.contact ?? fullBill.receiver_contact,
         receiverContactPerson: receiverSnap.contact_person || '',
         receiverGstin: receiverSnap.gstin || '',
-        rows: itemsSnap,
+        periodStart: snap?.billing_period?.start_date || fullBill.period_start || '',
+        periodEnd: snap?.billing_period?.end_date || fullBill.period_end || '',
+        mainRowDate: snap?.main_row?.date || fullBill.main_row_date || '',
+        mainRowParticulars: snap?.main_row?.particulars || fullBill.main_row_particulars || '',
+        rows: isMonthly ? [] : itemsSnap,
+        supportingTrips: isMonthly ? itemsSnap : [],
         previousBalancePaise:
           totalsSnap.previous_balance_paise ?? fullBill.previous_balance_paise,
         currentBillAmountPaise:
@@ -110,7 +122,7 @@ export async function renderBillManagementPage(container, context) {
     const wrapper = el('div', {}, [statusBar, previewContainer]);
     await renderSnapshotIntoModal();
     openModal({
-      title: `Local Bill Preview — ${fullBill.invoice_number}`,
+      title: `${isMonthly ? 'Monthly' : 'Local'} Bill Preview — ${fullBill.invoice_number}`,
       content: wrapper,
       maxWidth: '860px'
     });
@@ -119,11 +131,19 @@ export async function renderBillManagementPage(container, context) {
   async function render() {
     clearElement(container);
 
-    const [stats, foldersData, localBills] = await Promise.all([
+    const [stats, foldersData, localBills, monthlyBills] = await Promise.all([
       services.billFoundationService.getBillStatistics(),
       services.folderService.listFoldersWithCounts(),
       services.billFoundationService.listBills({
         billType: 'LOCAL',
+        folderId: folderFilter,
+        billStatus: statusFilter,
+        search: searchQuery,
+        startDate: startDateFilter,
+        endDate: endDateFilter
+      }),
+      services.billFoundationService.listBills({
+        billType: 'MONTHLY',
         folderId: folderFilter,
         billStatus: statusFilter,
         search: searchQuery,
@@ -163,9 +183,9 @@ export async function renderBillManagementPage(container, context) {
     ]);
 
     const stageBanner = el('div', { className: 'alert-box alert-box--info' }, [
-      el('strong', { text: 'Phase 4 Stage 2 Active: ' }),
+      el('strong', { text: 'Phase 4 Stage 3 Active: ' }),
       el('span', {
-        text: 'Local Bill Creation is active using shared Customer Companies, manual transportation rows, continuous invoice numbering, live A4 preview, and immutable issued snapshots. Monthly Bill workflow and PDF generation follow in later stages.'
+        text: 'Both Local Bill Creation and Monthly Bill Creation (with automatic Daily Trips retrieval, supporting pages, and immutable snapshots) are active. Offline binary PDF generation follows in Stage 4.'
       })
     ]);
 
@@ -236,10 +256,10 @@ export async function renderBillManagementPage(container, context) {
           on: { click: () => navigate('monthly-bill') }
         },
         [
-          el('span', { className: 'action-tile-title', text: 'Create Monthly Bill (Stage 3)' }),
+          el('span', { className: 'action-tile-title', text: 'Create Monthly Bill' }),
           el('span', {
             className: 'action-tile-desc',
-            text: 'Searchable COM-XXX | Company selector with linked Daily Trips.'
+            text: 'Searchable COM-XXX | Company selector with automatic Daily Trips & supporting pages.'
           })
         ]
       ),
@@ -454,6 +474,121 @@ export async function renderBillManagementPage(container, context) {
       );
     }
 
+    // Monthly Bills Section
+    const monthlySectionHeader = el('div', { className: 'section-header', attrs: { style: 'margin-top: 24px;' } }, [
+      el('h3', { className: 'section-title', text: 'Monthly Bills', attrs: { style: 'font-size: 1.1rem;' } }),
+      el('button', {
+        className: 'btn btn-primary btn-sm',
+        text: '+ New Monthly Bill',
+        attrs: { type: 'button' },
+        on: { click: () => navigate('monthly-bill') }
+      })
+    ]);
+
+    const monthlyTableWrap = el('div', { className: 'table-wrap' });
+    if (monthlyBills.length === 0) {
+      monthlyTableWrap.appendChild(
+        el('div', { className: 'empty-state' }, [
+          el('p', { text: 'No Monthly Bills match the current search/filter.' })
+        ])
+      );
+    } else {
+      monthlyTableWrap.appendChild(
+        el('table', { className: 'data-table' }, [
+          el('thead', {}, [
+            el('tr', {}, [
+              el('th', { text: 'Invoice Number' }),
+              el('th', { text: 'Company Name' }),
+              el('th', { text: 'Billing Period' }),
+              el('th', { text: 'Invoice Date' }),
+              el('th', { text: 'Total Amount' }),
+              el('th', { text: 'Trips' }),
+              el('th', { text: 'Folder' }),
+              el('th', { text: 'Creation Date' }),
+              el('th', { text: 'Status' }),
+              el('th', { text: 'Actions' })
+            ])
+          ]),
+          el(
+            'tbody',
+            {},
+            monthlyBills.map((bill) =>
+              el('tr', {}, [
+                el('td', {}, [
+                  el('strong', { text: bill.invoice_number }),
+                  bill.revision_number > 0
+                    ? el('div', { className: 'form-help', text: `Rev #${bill.revision_number}` })
+                    : null
+                ]),
+                el('td', {
+                  text: bill.company_code_snapshot
+                    ? `${bill.company_code_snapshot} | ${bill.company_name_snapshot || bill.receiver_name}`
+                    : bill.receiver_name || '—'
+                }),
+                el('td', {
+                  text:
+                    bill.period_start && bill.period_end
+                      ? `${formatDisplayDate(bill.period_start)} – ${formatDisplayDate(bill.period_end)}`
+                      : '—'
+                }),
+                el('td', { text: formatDisplayDate(bill.invoice_date) }),
+                el('td', {}, [el('strong', { text: formatINR(bill.total_amount_paise) })]),
+                el('td', { text: String(bill.trip_count_snapshot || 0) }),
+                el('td', { text: bill.folder_name || 'Unfiled' }),
+                el('td', { text: formatDisplayDate(bill.created_at.slice(0, 10)) }),
+                el('td', {}, [
+                  el('span', {
+                    className: `status-pill ${bill.bill_status === 'ISSUED' ? 'status-pill--success' : 'status-pill--warning'}`,
+                    text: bill.bill_status
+                  })
+                ]),
+                el('td', {}, [
+                  el('div', { className: 'table-actions' }, [
+                    el('button', {
+                      className: 'btn btn-sm',
+                      text: 'View',
+                      attrs: { type: 'button' },
+                      on: { click: () => openViewBillModal(bill) }
+                    }),
+                    el('button', {
+                      className: 'btn btn-sm',
+                      text: 'Edit',
+                      attrs: { type: 'button' },
+                      on: { click: () => navigate('monthly-bill', { id: bill.id }) }
+                    }),
+                    el('button', {
+                      className: 'btn btn-danger btn-sm',
+                      text: 'Delete',
+                      attrs: { type: 'button' },
+                      on: {
+                        click: async () => {
+                          const ok = await confirmAction({
+                            title: `Delete ${bill.invoice_number}?`,
+                            message:
+                              'Deleting this Monthly Bill removes only the bill and its trip links. Daily Trips, Payment Ledger entries, and Customer Companies are preserved, and this Invoice Number will never be reused.',
+                            confirmLabel: 'Delete Bill',
+                            danger: true
+                          });
+                          if (!ok) return;
+                          try {
+                            await services.monthlyBillService.deleteMonthlyBill(bill.id);
+                            showToast(`Deleted Monthly Bill ${bill.invoice_number}.`, 'info');
+                            await render();
+                          } catch (err) {
+                            showToast(getUserFriendlyErrorMessage(err), 'error');
+                          }
+                        }
+                      }
+                    })
+                  ])
+                ])
+              ])
+            )
+          )
+        ])
+      );
+    }
+
     container.append(
       header,
       stageBanner,
@@ -462,7 +597,9 @@ export async function renderBillManagementPage(container, context) {
       actionGrid,
       localSectionHeader,
       filterForm,
-      tableWrap
+      tableWrap,
+      monthlySectionHeader,
+      monthlyTableWrap
     );
   }
 

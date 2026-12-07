@@ -16,6 +16,8 @@ export async function buildBillSnapshot({
   design = {},
   totals,
   items = [],
+  billingPeriod = null,
+  mainRow = null,
   tx = null
 }) {
   const [logoMeta, stampMeta] = await Promise.all([
@@ -70,6 +72,8 @@ export async function buildBillSnapshot({
       total_amount_paise: totals.total_amount_paise,
       amount_in_words_snapshot: totals.amount_in_words_snapshot
     },
+    billing_period: billingPeriod ? structuredClone(billingPeriod) : null,
+    main_row: mainRow ? structuredClone(mainRow) : null,
     items: structuredClone(items)
   };
 }

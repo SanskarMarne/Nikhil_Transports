@@ -1,5 +1,5 @@
 export const DB_NAME = 'nikhil_transports_db';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORES = Object.freeze({
   BUSINESS_PROFILE: 'business_profile',
@@ -11,7 +11,9 @@ export const STORES = Object.freeze({
   BILL_FOLDERS: 'bill_folders',
   BILLS: 'bills',
   BILL_LINE_ITEMS: 'bill_line_items',
+  BILL_TRIP_LINKS: 'bill_trip_links',
   MONTHLY_BILL_TRIP_SNAPSHOTS: 'monthly_bill_trip_snapshots',
+  INVOICE_SEQUENCES: 'invoice_sequences',
   ASSETS: 'assets',
   ASSET_BLOBS: 'asset_blobs',
   APP_SETTINGS: 'app_settings',
@@ -34,7 +36,9 @@ export const JOURNALED_STORES = new Set([
   STORES.BILL_FOLDERS,
   STORES.BILLS,
   STORES.BILL_LINE_ITEMS,
+  STORES.BILL_TRIP_LINKS,
   STORES.MONTHLY_BILL_TRIP_SNAPSHOTS,
+  STORES.INVOICE_SEQUENCES,
   STORES.ASSETS,
   STORES.APP_SETTINGS
 ]);

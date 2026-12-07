@@ -8,11 +8,19 @@ export const ROUTES = Object.freeze([
     description: 'Device status, storage health, and quick navigation.'
   },
   {
+    id: 'bills',
+    label: 'Bill Management',
+    shortLabel: 'Bills',
+    section: 'Billing & Trips',
+    phase: 'Ready',
+    description: 'Bill statistics, invoice numbering readiness, and billing workflows.'
+  },
+  {
     id: 'local-bill',
     label: 'Create Local Bill',
     shortLabel: 'Local Bill',
     section: 'Billing & Trips',
-    phase: 'Phase 4',
+    phase: 'Phase 4 · Stage 2',
     description: 'Manual local transportation invoice and single-page A4 PDF.'
   },
   {
@@ -20,7 +28,7 @@ export const ROUTES = Object.freeze([
     label: 'Create Monthly Bill',
     shortLabel: 'Monthly',
     section: 'Billing & Trips',
-    phase: 'Phase 4',
+    phase: 'Phase 4 · Stage 3',
     description: 'Company monthly invoice with snapshotted supporting trip pages.'
   },
   {

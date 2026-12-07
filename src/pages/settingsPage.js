@@ -506,9 +506,9 @@ export async function renderSettingsPage(container, context) {
           attrs: { style: 'font-size: 1.05rem; margin-bottom: 8px;' }
         }),
         el('div', { className: 'alert-box alert-box--warning' }, [
-          el('strong', { text: 'Device-Local Sequence: ' }),
+          el('strong', { text: 'Device-Local Continuous Sequence: ' }),
           el('span', {
-            text: `This device (${String(ops.deviceId).slice(0, 12)}…) issues invoice numbers independently. If you issue bills from both Windows and Android, configure distinct prefixes (e.g. NT-PC- vs NT-MOB-) to prevent duplicates.`
+            text: `This device (${String(ops.deviceId).slice(0, 12)}…) issues continuous invoice numbers (no yearly reset). If you issue bills from both Windows and Android, configure distinct prefixes (e.g. NT-PC- vs NT-MOB-) to prevent duplicates.`
           })
         ]),
         el('div', { className: 'form-grid' }, [

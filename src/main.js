@@ -11,10 +11,14 @@ import { createVehicleService } from './services/master/vehicleService.js';
 import { createDailyTripService } from './services/trips/dailyTripService.js';
 import { createPaymentLedgerService } from './services/payments/paymentLedgerService.js';
 import { createTripReportService } from './services/trips/tripReportService.js';
+import { createInvoiceNumberService } from './services/billing/invoiceNumberService.js';
+import { createBillFoundationService } from './services/billing/billFoundationService.js';
+import { createFolderService } from './services/folders/folderService.js';
 import { createAppShell } from './app/navigation.js';
 import { createRouter } from './app/router.js';
 import { registerAppServiceWorker } from './services/pwa/swRegister.js';
 import { renderDashboardPage } from './pages/dashboardPage.js';
+import { renderBillManagementPage } from './pages/billManagementPage.js';
 import { renderDailyTripsPage } from './pages/dailyTripsPage.js';
 import { renderCompaniesPage } from './pages/companiesPage.js';
 import { renderVehiclesPage } from './pages/vehiclesPage.js';
@@ -42,14 +46,28 @@ async function bootstrap() {
   await getDatabase();
   const repos = createRepositories();
   const assetService = createAssetService({ repos });
+  const companyService = createCompanyService({ repos });
+  const businessProfileService = createBusinessProfileService({ repos, assetService });
+  const invoiceNumberService = createInvoiceNumberService({ repos });
+  const billFoundationService = createBillFoundationService({
+    repos,
+    invoiceNumberService,
+    businessProfileService,
+    companyService
+  });
+  const folderService = createFolderService({ repos });
+
   const services = {
     assetService,
-    businessProfileService: createBusinessProfileService({ repos, assetService }),
-    companyService: createCompanyService({ repos }),
+    businessProfileService,
+    companyService,
     vehicleService: createVehicleService({ repos }),
     dailyTripService: createDailyTripService({ repos }),
     paymentLedgerService: createPaymentLedgerService({ repos }),
-    tripReportService: createTripReportService({ repos })
+    tripReportService: createTripReportService({ repos }),
+    invoiceNumberService,
+    billFoundationService,
+    folderService
   };
 
   let deferredInstallPrompt = null;
@@ -101,6 +119,8 @@ async function bootstrap() {
       let maybeCleanup = null;
       if (route.id === 'dashboard') {
         maybeCleanup = await renderDashboardPage(pageContainer, context);
+      } else if (route.id === 'bills') {
+        maybeCleanup = await renderBillManagementPage(pageContainer, context);
       } else if (route.id === 'daily-trips') {
         maybeCleanup = await renderDailyTripsPage(pageContainer, context);
       } else if (route.id === 'companies') {

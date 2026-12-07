@@ -84,7 +84,17 @@ Implements business workflows: create bill, calculate totals, fetch monthly supp
 Encapsulates IndexedDB CRUD/query operations and transaction boundaries. UI and business services use repositories rather than accessing IndexedDB directly.
 
 ### Database layer
-Owns database opening, schema versioning, indexes, and migrations. Never drop/reset user data as a migration shortcut.
+Owns database opening, schema versioning, indexes, and migrations (`v001_initial.js`, `v002_billing_foundation.js` bringing `nikhil_transports_db` to `DB_VERSION = 2`). Never drop/reset user data as a migration shortcut.
+
+### Phase 4 Stage 1 — Bill Management Foundation Components
+- **Repositories**: `BillRepository`, `BillLineItemRepository`, `BillTripLinkRepository`, `BillFolderRepository`, and `InvoiceSequenceRepository` — all writes atomically logged in `change_journal`.
+- **Services**:
+  - `src/services/billing/invoiceNumberService.js`: Transactionally allocates unique continuous device-local invoice numbers (`reset_policy: 'NEVER'`) with collision skipping against `bills.by_invoice_number`.
+  - `src/services/billing/billCalculator.js`: Integer-paise totals and Indian currency amount-in-words.
+  - `src/services/billing/billSnapshotService.js`: Captures immutable `issued_snapshot_json` (business profile, bank/GSTIN, logo/stamp metadata, receiver/company, design defaults, amounts, transportation rows).
+  - `src/services/billing/billFoundationService.js`: Bill statistics, cross-folder search/listing, transactional bill creation (`bills` + `bill_line_items` / `bill_trip_links`), and active `MONTHLY` company selector preparation (`COM-XXX | Name`).
+  - `src/services/folders/folderService.js`: Reuses `bill_folders` and moves bills to `Unfiled` (`folder_id: null`) on folder deletion.
+- **UI**: `src/pages/billManagementPage.js` (`#/bills`) provides bill statistics, invoice sequence readiness, and navigation to billing workflows without implementing Stage 2+ forms or PDF generation yet.
 
 ### PWA layer
 Service worker caches only the app shell and safe static assets. Do not cache sensitive generated bills/backups in a public/shared cache by default.

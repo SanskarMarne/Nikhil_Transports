@@ -263,19 +263,51 @@ export function createBusinessProfileService({ repos, assetService, getDb = () =
   }
 
   async function getOperationalSettings() {
-    const [invoiceSequence, printSettings, deviceId] = await Promise.all([
-      repos.settings.getSetting('invoice_sequence', { prefix: 'NT-', nextNumber: 1, padLength: 4 }),
-      repos.settings.getSetting('print_settings', {
-        paperSize: 'A4',
-        includeStampByDefault: true
-      }),
-      repos.settings.getSetting('device_id', '')
-    ]);
+    const db = await getDb();
+    const hasInvoiceSeqStore = db.objectStoreNames.contains(STORES.INVOICE_SEQUENCES);
+    const [invoiceSequence, printSettings, designSettings, deviceId, seqRecord] =
+      await Promise.all([
+        repos.settings.getSetting('invoice_sequence', {
+          prefix: 'NT-',
+          nextNumber: 1,
+          padLength: 4
+        }),
+        repos.settings.getSetting('print_settings', {
+          paperSize: 'A4',
+          includeStampByDefault: true
+        }),
+        repos.settings.getSetting('bill_design_settings', {
+          backgroundColor: '#FFFFFF'
+        }),
+        repos.settings.getSetting('device_id', ''),
+        hasInvoiceSeqStore && repos.invoiceSequences
+          ? repos.invoiceSequences.getDefaultSequence()
+          : Promise.resolve(null)
+      ]);
 
-    return { invoiceSequence, printSettings, deviceId };
+    const resolvedSeq = seqRecord
+      ? {
+          prefix: seqRecord.prefix,
+          nextNumber: seqRecord.next_number,
+          padLength: seqRecord.pad_length
+        }
+      : invoiceSequence;
+
+    return {
+      invoiceSequence: resolvedSeq,
+      printSettings,
+      designSettings,
+      deviceId
+    };
   }
 
-  async function saveOperationalSettings({ prefix, nextNumber, padLength, includeStampByDefault }) {
+  async function saveOperationalSettings({
+    prefix,
+    nextNumber,
+    padLength,
+    includeStampByDefault,
+    backgroundColor
+  }) {
     const cleanPrefix = validateMaxLength(normalizeText(prefix), 24, 'Invoice Prefix');
     const parsedNext = Number(nextNumber);
     const parsedPad = Number(padLength);
@@ -287,8 +319,16 @@ export function createBusinessProfileService({ repos, assetService, getDb = () =
       throw new ValidationError('Number padding length must be between 1 and 8 digits.');
     }
 
+    const cleanBg = /^#[0-9A-Fa-f]{6}$/.test(String(backgroundColor || '').trim())
+      ? String(backgroundColor).trim().toUpperCase()
+      : '#FFFFFF';
+
     const db = await getDb();
-    const tx = db.transaction([STORES.APP_SETTINGS, STORES.CHANGE_JOURNAL], 'readwrite');
+    const hasInvoiceSeqStore = db.objectStoreNames.contains(STORES.INVOICE_SEQUENCES);
+    const txStores = hasInvoiceSeqStore
+      ? [STORES.APP_SETTINGS, STORES.INVOICE_SEQUENCES, STORES.CHANGE_JOURNAL]
+      : [STORES.APP_SETTINGS, STORES.CHANGE_JOURNAL];
+    const tx = db.transaction(txStores, 'readwrite');
     const donePromise = tx.done;
     donePromise.catch(() => {});
 
@@ -303,6 +343,33 @@ export function createBusinessProfileService({ repos, assetService, getDb = () =
         { paperSize: 'A4', includeStampByDefault: Boolean(includeStampByDefault) },
         { tx }
       );
+      if (backgroundColor !== undefined) {
+        await repos.settings.setSetting(
+          'bill_design_settings',
+          { backgroundColor: cleanBg },
+          { tx }
+        );
+      }
+
+      if (hasInvoiceSeqStore && repos.invoiceSequences) {
+        const existingSeq = await repos.invoiceSequences.getDefaultSequence({ tx });
+        const deviceId =
+          existingSeq?.device_id || (await repos.settings.getSetting('device_id', '', { tx }));
+        await repos.invoiceSequences.upsert(
+          {
+            id: 'default',
+            device_id: deviceId || '',
+            prefix: cleanPrefix,
+            next_number: parsedNext,
+            pad_length: parsedPad,
+            reset_policy: 'NEVER',
+            last_issued_invoice_number: existingSeq?.last_issued_invoice_number ?? null,
+            last_issued_at: existingSeq?.last_issued_at ?? null
+          },
+          { tx }
+        );
+      }
+
       await donePromise;
     } catch (err) {
       try {

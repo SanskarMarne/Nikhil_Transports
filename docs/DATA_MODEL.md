@@ -95,30 +95,77 @@ This is a logical model, not a final IndexedDB schema. The agent must inspect re
 - updated_at
 
 ### bills
-- id
+- id (UUID)
 - bill_type (`LOCAL` / `MONTHLY`)
-- invoice_number
-- invoice_date
-- customer/company details snapshot
-- folder_id (nullable for Unfiled)
+- bill_name (optional display/search label)
+- invoice_number (unique, continuous sequence with configurable prefix)
+- invoice_date (`YYYY-MM-DD`)
+- company_id (nullable for Local Bills)
+- company_code_snapshot
+- company_name_snapshot
+- receiver_name
+- receiver_address
+- receiver_contact
+- folder_id (nullable for Unfiled; references `bill_folders.id`)
 - previous_balance_paise
 - current_bill_amount_paise
 - total_amount_paise
 - amount_in_words_snapshot
-- generated_pdf_asset_id (or managed file reference)
-- issued_snapshot_json / immutable snapshot reference
+- bill_status (`DRAFT` / `ISSUED` / `CANCELLED`)
+- include_proprietor_stamp (boolean)
+- background_color (default `#FFFFFF`)
+- generated_pdf_asset_id (references `assets.id`, nullable)
+- issued_snapshot_json (immutable snapshot of business profile, bank/GSTIN, logo/stamp metadata, receiver, amounts, and transportation items)
+- last_modified_device_id
+- version
+- deleted_at
 - created_at
 - updated_at
 
 ### bill_line_items
-- id
-- bill_id
+- id (UUID)
+- bill_id (indexed `by_bill_id` and `by_bill_sr`)
 - serial_number
 - line_date
 - particulars
 - vehicle_type
 - vehicle_number
 - amount_paise
+- version
+- deleted_at
+- created_at
+- updated_at
+
+### bill_trip_links *(Added in IndexedDB v2)*
+- id (UUID)
+- bill_id (indexed `by_bill_id`)
+- trip_id (indexed `by_trip_id`; same trip may link to multiple Monthly Bills)
+- daily_trip_file_id
+- serial_number
+- trip_entry_date_snapshot
+- particulars_snapshot
+- vehicle_type_snapshot
+- vehicle_number_snapshot
+- charges_paise_snapshot
+- version
+- deleted_at
+- created_at
+- updated_at
+- Unique composite index `by_bill_trip` (`[bill_id, trip_id]`) prevents linking the same trip twice to the same bill without mutating original `trips` or `trip_payments` records.
+
+### invoice_sequences *(Added in IndexedDB v2)*
+- id (`"default"` singleton per device database)
+- device_id
+- prefix (configurable in Settings, e.g. `NT-`, `NT-PC-`)
+- next_number (continuous integer counter; never resets on calendar year change)
+- pad_length (configurable zero-padding digits)
+- reset_policy (`"NEVER"`)
+- last_issued_invoice_number
+- last_issued_at
+- version
+- deleted_at
+- created_at
+- updated_at
 
 ### monthly_bill_trip_snapshots
 - id
@@ -202,3 +249,4 @@ This is a logical model, not a final IndexedDB schema. The agent must inspect re
 9. Do not finalize field types/indexes until the agent presents a schema proposal and tests query patterns.
 10. The exact representation of generated files in IndexedDB vs OPFS/other browser storage must be evaluated for cross-browser compatibility and backup completeness.
 11. **Implemented Asset Storage & Relationships (Phase 2):** Binary assets (`LOGO`, `STAMP_SIGNATURE`, and future `BILL_PDF`) are stored in IndexedDB (`assets` metadata + separate `asset_blobs` binary store) for universal cross-browser compatibility across Windows and Android. `business_profile.logo_asset_id` and `business_profile.proprietor_stamp_signature_asset_id` reference immutable `assets.id` records; replacing or removing an image soft-deletes only the old `assets` metadata while retaining `asset_blobs` so issued bill snapshots and historical cutoff backups continue to resolve accurately.
+12. **Bill Management Foundation & IndexedDB v2 Migration (Phase 4 Stage 1):** Added `v002_billing_foundation.js` upgrading `nikhil_transports_db` to `DB_VERSION = 2`. Added `bill_trip_links` (allowing many-to-many Monthly Bill ↔ Daily Trip links with snapshots without altering original `trips` or `trip_payments`), `invoice_sequences` (continuous non-resetting device sequence synced with `app_settings.invoice_sequence` and collision-checked against `bills.by_invoice_number`), and additional indexes on `bills` (`by_status`, `by_created_at`, `by_deleted`) and `bill_line_items` (`by_bill_id`).

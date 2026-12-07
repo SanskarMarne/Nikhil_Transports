@@ -43,13 +43,20 @@ Build in small, testable phases. Do not generate the whole application in one pa
 **Exit criteria:** date hierarchy and payment-date/trip-date test cases pass.
 
 ## Phase 4 — Bills
-- Local Bill entry and A4 PDF.
-- Monthly Bill company/date-range selection.
-- Supporting trip pagination and totals.
-- Amount-in-words.
-- Invoice number handling.
-- Stamp/signature checkbox.
-- Immutable bill snapshots.
+- **Stage 1 — Bill Management Foundation *(Completed)***:
+  - IndexedDB `v2` migration (`v002_billing_foundation.js`: `bill_trip_links`, `invoice_sequences`, extended `bills`/`bill_line_items` indexes).
+  - Bill, Bill Line Item, Bill-Trip Link, Invoice Sequence, and Folder repositories/services.
+  - Continuous non-resetting device invoice numbering with duplicate prevention.
+  - Immutable `issued_snapshot_json` preparation and active `MONTHLY` company selector helper.
+  - Bill Management Dashboard (`#/bills`) with bill statistics and navigation links.
+- **Stage 2+** *(Pending approval)*:
+  - Local Bill entry and A4 PDF.
+  - Monthly Bill company/date-range selection.
+  - Supporting trip pagination and totals.
+  - Amount-in-words.
+  - Invoice number handling.
+  - Stamp/signature checkbox.
+  - Immutable bill snapshots.
 
 **Exit criteria:** PDF visual review and arithmetic test cases pass.
 

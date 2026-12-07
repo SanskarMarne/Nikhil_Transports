@@ -26,6 +26,12 @@ export async function renderDashboardPage(container, context) {
     el('div', { className: 'table-actions' }, [
       el('button', {
         className: 'btn btn-primary btn-sm',
+        text: 'Bill Management',
+        attrs: { type: 'button' },
+        on: { click: () => navigate('bills') }
+      }),
+      el('button', {
+        className: 'btn btn-primary btn-sm',
         text: 'Daily Trips',
         attrs: { type: 'button' },
         on: { click: () => navigate('daily-trips') }
@@ -192,7 +198,15 @@ export async function renderDashboardPage(container, context) {
       }),
       el('p', { className: 'card-meta', text: `${persistenceLabel} · ${quotaText}` }),
       el('p', { className: 'card-meta', text: `Device ID: ${String(deviceId).slice(0, 14)}…` }),
-      el('div', { attrs: { style: 'margin-top: 10px;' } }, [persistBtn])
+      el('div', { attrs: { style: 'margin-top: 10px;' }, className: 'table-actions' }, [
+        persistBtn,
+        el('button', {
+          className: 'btn btn-sm',
+          text: 'Open Bills',
+          attrs: { type: 'button' },
+          on: { click: () => navigate('bills') }
+        })
+      ])
     ])
   ]);
 

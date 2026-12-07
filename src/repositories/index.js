@@ -8,8 +8,10 @@ import { BillFolderRepository } from './billFolderRepo.js';
 import {
   BillRepository,
   BillLineItemRepository,
+  BillTripLinkRepository,
   MonthlyBillTripSnapshotRepository
 } from './billRepo.js';
+import { InvoiceSequenceRepository } from './invoiceSequenceRepo.js';
 import { AssetRepository } from './assetRepo.js';
 import { SettingsRepository } from './settingsRepo.js';
 import { BackupHistoryRepository, ChangeJournalRepository } from './backupHistoryRepo.js';
@@ -25,7 +27,9 @@ export function createRepositories(options = {}) {
     billFolders: new BillFolderRepository(options),
     bills: new BillRepository(options),
     billLineItems: new BillLineItemRepository(options),
+    billTripLinks: new BillTripLinkRepository(options),
     monthlyBillSnapshots: new MonthlyBillTripSnapshotRepository(options),
+    invoiceSequences: new InvoiceSequenceRepository(options),
     assets: new AssetRepository(options),
     settings: new SettingsRepository(options),
     backupHistory: new BackupHistoryRepository(options),

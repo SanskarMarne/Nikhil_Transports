@@ -59,8 +59,9 @@ Build in small, testable phases. Do not generate the whole application in one pa
   - Previously billed trip identification via `bill_trip_links` with non-blocking warning and multi-bill linking support.
   - Single-page Page 1 Main Invoice + automatically paginated Supporting Trip-Detail Pages (`Page 2..N`) in `invoicePreview.js` without double-counting totals.
   - Immutable Monthly Bill + trip snapshots, safe revision lifecycle, and Monthly Bills management on `billManagementPage.js`.
-- **Stage 4 — Client-Side A4 PDF Generation & Download/Share** *(Pending approval)*:
-  - Offline client-side A4 PDF binary generation (`BILL_PDF` asset storage) and download/share.
+- **Stage 4 — Client-Side A4 PDF Generation & Download *(Completed)***:
+  - Offline client-side A4 portrait PDF generation (`jsPDF` + `jspdf-autotable` + bundled local Noto Sans TTF fonts for `₹` glyph support).
+  - Snapshot-only Local and Monthly Bill PDF downloads (`Nikhil_Transports_Local_Invoice_<INVOICE>.pdf`, `Nikhil_Transports_Monthly_Invoice_<INVOICE>.pdf`), multi-page supporting trip pagination, manual Previous Balance handling, background colour, and optional stamp/signature support.
 
 **Exit criteria:** PDF visual review and arithmetic test cases pass.
 

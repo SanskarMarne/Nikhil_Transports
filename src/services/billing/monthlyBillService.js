@@ -184,6 +184,16 @@ export function createMonthlyBillService({
       300,
       'Page 1 Particulars'
     );
+    const mainRowVehicleType = validateMaxLength(
+      normalizeText(input.mainRowVehicleType),
+      80,
+      'Page 1 Vehicle Type'
+    );
+    const mainRowVehicleNumber = validateMaxLength(
+      normalizeText(input.mainRowVehicleNumber).toUpperCase(),
+      40,
+      'Page 1 Vehicle Number'
+    );
 
     return billFoundationService.createBillFoundation({
       billType: 'MONTHLY',
@@ -200,6 +210,8 @@ export function createMonthlyBillService({
       periodEnd: retrieval.endDate,
       mainRowDate,
       mainRowParticulars,
+      mainRowVehicleType,
+      mainRowVehicleNumber,
       billStatus: input.billStatus || 'ISSUED',
       includeProprietorStamp: Boolean(input.includeProprietorStamp),
       backgroundColor: input.backgroundColor || '#FFFFFF'
@@ -242,6 +254,16 @@ export function createMonthlyBillService({
       normalizeText(input.mainRowParticulars),
       300,
       'Page 1 Particulars'
+    );
+    const mainRowVehicleType = validateMaxLength(
+      normalizeText(input.mainRowVehicleType),
+      80,
+      'Page 1 Vehicle Type'
+    );
+    const mainRowVehicleNumber = validateMaxLength(
+      normalizeText(input.mainRowVehicleNumber).toUpperCase(),
+      40,
+      'Page 1 Vehicle Number'
     );
     const correctionReason = validateMaxLength(
       normalizeText(input.correctionReason || 'Revised Monthly Bill details'),
@@ -366,7 +388,12 @@ export function createMonthlyBillService({
         totals,
         items: snapshotItems,
         billingPeriod: { start_date: validStart, end_date: validEnd },
-        mainRow: { date: mainRowDate, particulars: mainRowParticulars },
+        mainRow: {
+          date: mainRowDate,
+          particulars: mainRowParticulars,
+          vehicle_type: mainRowVehicleType,
+          vehicle_number: mainRowVehicleNumber
+        },
         tx
       });
 
@@ -433,6 +460,8 @@ export function createMonthlyBillService({
           period_end: validEnd,
           main_row_date: mainRowDate,
           main_row_particulars: mainRowParticulars,
+          main_row_vehicle_type: mainRowVehicleType,
+          main_row_vehicle_number: mainRowVehicleNumber,
           trip_count_snapshot: uniqueTrips.length,
           company_id: companySnapshot.id,
           company_code_snapshot: companySnapshot.company_code,

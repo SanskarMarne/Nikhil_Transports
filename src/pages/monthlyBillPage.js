@@ -12,6 +12,7 @@ import {
 import { formatINR, parseRupeesToPaise } from '../utils/money.js';
 import { calculateBillTotals } from '../services/billing/billCalculator.js';
 import { renderInvoicePreview } from '../components/invoicePreview.js';
+import { createVehicleMasterDropdown } from '../components/vehicleSelector.js';
 
 const COLOR_PRESETS = [
   { label: 'White (Default)', hex: '#FFFFFF' },
@@ -29,7 +30,8 @@ export async function renderMonthlyBillPage(container, context) {
     businessProfileService,
     invoiceNumberService,
     folderService,
-    assetService
+    assetService,
+    vehicleService
   } = services;
 
   const editBillId = route?.params?.id || null;
@@ -47,6 +49,7 @@ export async function renderMonthlyBillPage(container, context) {
     foldersData,
     nextInvoicePreview,
     monthlyCompanies,
+    activeVehicles,
     existingDetails
   ] = await Promise.all([
     businessProfileService.getProfile(),
@@ -54,6 +57,7 @@ export async function renderMonthlyBillPage(container, context) {
     folderService.listFoldersWithCounts(),
     invoiceNumberService.previewNextInvoiceNumber(),
     billFoundationService.getActiveMonthlyCompanyOptions(),
+    vehicleService.listVehicles({ status: 'ACTIVE' }),
     editBillId ? billFoundationService.getBillWithDetails(editBillId).catch(() => null) : null
   ]);
 
@@ -119,6 +123,12 @@ export async function renderMonthlyBillPage(container, context) {
     selectedCompany: selectedInitialCompany,
     mainRowDate: isEditing ? existingBill.main_row_date || existingBill.period_end || today : defaultMonthEnd,
     mainRowParticulars: isEditing ? existingBill.main_row_particulars || '' : '',
+    mainRowVehicleType: isEditing
+      ? existingBill.main_row_vehicle_type || activeSnapshot?.main_row?.vehicle_type || ''
+      : '',
+    mainRowVehicleNumber: isEditing
+      ? existingBill.main_row_vehicle_number || activeSnapshot?.main_row?.vehicle_number || ''
+      : '',
     previousBalanceRupees: isEditing
       ? (existingBill.previous_balance_paise / 100).toFixed(2)
       : '0.00',
@@ -156,6 +166,23 @@ export async function renderMonthlyBillPage(container, context) {
       })
     ]),
     el('div', { className: 'table-actions' }, [
+      isEditing
+        ? el('button', {
+            className: 'btn btn-primary btn-sm',
+            text: 'Download PDF',
+            attrs: { type: 'button' },
+            on: {
+              click: async () => {
+                try {
+                  const res = await services.billPdfService.downloadBillPdf(existingBill.id);
+                  showToast(`Downloaded ${res.filename} (${res.pageCount} page${res.pageCount === 1 ? '' : 's'}).`, 'success');
+                } catch (err) {
+                  showToast(getUserFriendlyErrorMessage(err), 'error');
+                }
+              }
+            }
+          })
+        : null,
       isEditing
         ? el('button', {
             className: 'btn btn-sm',
@@ -357,6 +384,8 @@ export async function renderMonthlyBillPage(container, context) {
       periodEnd: state.endDate,
       mainRowDate: state.mainRowDate,
       mainRowParticulars: state.mainRowParticulars,
+      mainRowVehicleType: state.mainRowVehicleType,
+      mainRowVehicleNumber: state.mainRowVehicleNumber,
       supportingTrips: state.retrieval.trips,
       previousBalancePaise: totals.previous_balance_paise,
       currentBillAmountPaise: totals.current_bill_amount_paise,
@@ -683,6 +712,75 @@ export async function renderMonthlyBillPage(container, context) {
     }
   });
 
+  const vehicleDatalist = el(
+    'datalist',
+    { attrs: { id: 'mb-registered-vehicles-list' } },
+    activeVehicles.map((v) =>
+      el('option', { attrs: { value: v.vehicle_number, label: v.vehicle_type } })
+    )
+  );
+
+  const mainRowVehicleTypeInput = el('input', {
+    className: 'input',
+    attrs: {
+      id: 'mb-main-vehicle-type',
+      type: 'text',
+      placeholder: 'Optional (defaults to "As per attached sheet")',
+      value: state.mainRowVehicleType
+    },
+    on: {
+      input: () => {
+        state.mainRowVehicleType = mainRowVehicleTypeInput.value;
+        mainVehicleDropdown.syncFromValues(state.mainRowVehicleType, state.mainRowVehicleNumber);
+        refreshLivePreviewAndTotals();
+      }
+    }
+  });
+
+  const mainRowVehicleNumberInput = el('input', {
+    className: 'input',
+    attrs: {
+      id: 'mb-main-vehicle-number',
+      type: 'text',
+      list: 'mb-registered-vehicles-list',
+      placeholder: 'Optional (defaults to Trip count)',
+      value: state.mainRowVehicleNumber
+    },
+    on: {
+      input: () => {
+        state.mainRowVehicleNumber = mainRowVehicleNumberInput.value.toUpperCase();
+        const matchedVeh = activeVehicles.find(
+          (v) => v.vehicle_number.toUpperCase() === state.mainRowVehicleNumber
+        );
+        if (matchedVeh) {
+          state.mainRowVehicleType = matchedVeh.vehicle_type;
+          state.mainRowVehicleNumber = matchedVeh.vehicle_number;
+          mainRowVehicleTypeInput.value = matchedVeh.vehicle_type;
+        }
+        mainVehicleDropdown.syncFromValues(state.mainRowVehicleType, state.mainRowVehicleNumber);
+        refreshLivePreviewAndTotals();
+      }
+    }
+  });
+
+  const initialMatchedMonthlyVehicle = activeVehicles.find(
+    (v) =>
+      v.vehicle_number.toUpperCase() === String(state.mainRowVehicleNumber || '').trim().toUpperCase()
+  );
+  const mainVehicleDropdown = createVehicleMasterDropdown({
+    vehicles: activeVehicles,
+    inputId: 'mb-vehicle-search',
+    placeholder: 'Search saved Vehicle Master (Optional Type | Number)…',
+    initialVehicle: initialMatchedMonthlyVehicle || null,
+    onSelectVehicle: (selected) => {
+      state.mainRowVehicleType = selected.vehicle_type;
+      state.mainRowVehicleNumber = selected.vehicle_number;
+      mainRowVehicleTypeInput.value = selected.vehicle_type;
+      mainRowVehicleNumberInput.value = selected.vehicle_number;
+      refreshLivePreviewAndTotals();
+    }
+  });
+
   const prevBalanceInput = el('input', {
     className: 'input',
     attrs: {
@@ -802,6 +900,8 @@ export async function renderMonthlyBillPage(container, context) {
         folderId: state.folderId || null,
         mainRowDate: state.mainRowDate,
         mainRowParticulars: state.mainRowParticulars,
+        mainRowVehicleType: state.mainRowVehicleType,
+        mainRowVehicleNumber: state.mainRowVehicleNumber,
         previousBalanceRupees: state.previousBalanceRupees,
         includeProprietorStamp: state.includeProprietorStamp && hasStampConfigured,
         backgroundColor: state.backgroundColor,
@@ -932,6 +1032,7 @@ export async function renderMonthlyBillPage(container, context) {
       tripsReviewContainer,
 
       el('h3', { className: 'section-title', text: 'Page 1 Main Invoice Details & Totals', attrs: { style: 'font-size: 1rem; margin: 18px 0 10px;' } }),
+      vehicleDatalist,
       el('div', { className: 'form-grid' }, [
         el('div', { className: 'form-field' }, [
           el('label', { className: 'form-label', text: 'Page 1 Service Date', attrs: { for: 'mb-main-date' } }),
@@ -940,6 +1041,22 @@ export async function renderMonthlyBillPage(container, context) {
         el('div', { className: 'form-field' }, [
           el('label', { className: 'form-label', text: 'Page 1 Particulars (Informational)', attrs: { for: 'mb-main-particulars' } }),
           mainRowParticularsInput
+        ]),
+        el('div', { className: 'form-field form-field--full' }, [
+          el('label', {
+            className: 'form-label',
+            text: 'Vehicle Master Suggestion (Optional Page 1 Auto-Fill)',
+            attrs: { for: 'mb-vehicle-search' }
+          }),
+          mainVehicleDropdown.element
+        ]),
+        el('div', { className: 'form-field' }, [
+          el('label', { className: 'form-label', text: 'Page 1 Vehicle Type', attrs: { for: 'mb-main-vehicle-type' } }),
+          mainRowVehicleTypeInput
+        ]),
+        el('div', { className: 'form-field' }, [
+          el('label', { className: 'form-label', text: 'Page 1 Vehicle Number', attrs: { for: 'mb-main-vehicle-number' } }),
+          mainRowVehicleNumberInput
         ]),
         el('div', { className: 'form-field' }, [
           el('label', { className: 'form-label', text: 'Previous Balance (₹)', attrs: { for: 'mb-prev-balance' } }),

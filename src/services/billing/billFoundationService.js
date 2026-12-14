@@ -193,6 +193,8 @@ export function createBillFoundationService({
     periodEnd = null,
     mainRowDate = '',
     mainRowParticulars = '',
+    mainRowVehicleType = '',
+    mainRowVehicleNumber = '',
     billStatus = 'ISSUED',
     includeProprietorStamp = true,
     backgroundColor = '#FFFFFF'
@@ -294,7 +296,9 @@ export function createBillFoundationService({
           validType === 'MONTHLY'
             ? {
                 date: normalizeText(mainRowDate),
-                particulars: normalizeText(mainRowParticulars)
+                particulars: normalizeText(mainRowParticulars),
+                vehicle_type: normalizeText(mainRowVehicleType),
+                vehicle_number: normalizeText(mainRowVehicleNumber)
               }
             : null,
         tx
@@ -321,6 +325,8 @@ export function createBillFoundationService({
           period_end: validType === 'MONTHLY' ? periodEnd : null,
           main_row_date: validType === 'MONTHLY' ? normalizeText(mainRowDate) : '',
           main_row_particulars: validType === 'MONTHLY' ? normalizeText(mainRowParticulars) : '',
+          main_row_vehicle_type: validType === 'MONTHLY' ? normalizeText(mainRowVehicleType) : '',
+          main_row_vehicle_number: validType === 'MONTHLY' ? normalizeText(mainRowVehicleNumber) : '',
           trip_count_snapshot: validType === 'MONTHLY' ? linkedTrips.length : 0,
           previous_balance_paise: totals.previous_balance_paise,
           current_bill_amount_paise: totals.current_bill_amount_paise,

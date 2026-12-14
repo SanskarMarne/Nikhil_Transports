@@ -15,6 +15,7 @@ import { createInvoiceNumberService } from './services/billing/invoiceNumberServ
 import { createBillFoundationService } from './services/billing/billFoundationService.js';
 import { createLocalBillService } from './services/billing/localBillService.js';
 import { createMonthlyBillService } from './services/billing/monthlyBillService.js';
+import { createBillPdfService } from './services/pdf/billPdfService.js';
 import { createFolderService } from './services/folders/folderService.js';
 import { createAppShell } from './app/navigation.js';
 import { createRouter } from './app/router.js';
@@ -61,6 +62,7 @@ async function bootstrap() {
   });
   const localBillService = createLocalBillService({ repos, billFoundationService });
   const monthlyBillService = createMonthlyBillService({ repos, billFoundationService });
+  const billPdfService = createBillPdfService({ repos, billFoundationService });
   const folderService = createFolderService({ repos });
 
   const services = {
@@ -75,6 +77,7 @@ async function bootstrap() {
     billFoundationService,
     localBillService,
     monthlyBillService,
+    billPdfService,
     folderService
   };
 

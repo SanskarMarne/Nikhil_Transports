@@ -6,6 +6,7 @@ import { getTodayLocalDateString } from '../utils/dates.js';
 import { formatINR, parseRupeesToPaise } from '../utils/money.js';
 import { calculateBillTotals } from '../services/billing/billCalculator.js';
 import { renderInvoicePreview } from '../components/invoicePreview.js';
+import { createVehicleMasterDropdown } from '../components/vehicleSelector.js';
 
 const COLOR_PRESETS = [
   { label: 'White (Default)', hex: '#FFFFFF' },
@@ -159,6 +160,23 @@ export async function renderLocalBillPage(container, context) {
       })
     ]),
     el('div', { className: 'table-actions' }, [
+      isEditing
+        ? el('button', {
+            className: 'btn btn-primary btn-sm',
+            text: 'Download PDF',
+            attrs: { type: 'button' },
+            on: {
+              click: async () => {
+                try {
+                  const res = await services.billPdfService.downloadBillPdf(existingBill.id);
+                  showToast(`Downloaded ${res.filename}.`, 'success');
+                } catch (err) {
+                  showToast(getUserFriendlyErrorMessage(err), 'error');
+                }
+              }
+            }
+          })
+        : null,
       isEditing
         ? el('button', {
             className: 'btn btn-sm',
@@ -621,10 +639,11 @@ export async function renderLocalBillPage(container, context) {
       });
       const vTypeIn = el('input', {
         className: 'input',
-        attrs: { type: 'text', placeholder: 'e.g. Truck / Pickup', value: row.vehicle_type },
+        attrs: { type: 'text', placeholder: 'Auto-filled or custom type', value: row.vehicle_type },
         on: {
           input: () => {
             row.vehicle_type = vTypeIn.value;
+            vehicleDropdown.syncFromValues(row.vehicle_type, row.vehicle_number);
             refreshLivePreviewAndTotals();
           }
         }
@@ -643,12 +662,29 @@ export async function renderLocalBillPage(container, context) {
             const matchedVeh = activeVehicles.find(
               (v) => v.vehicle_number.toUpperCase() === row.vehicle_number
             );
-            if (matchedVeh && !row.vehicle_type) {
+            if (matchedVeh) {
               row.vehicle_type = matchedVeh.vehicle_type;
+              row.vehicle_number = matchedVeh.vehicle_number;
               vTypeIn.value = matchedVeh.vehicle_type;
             }
+            vehicleDropdown.syncFromValues(row.vehicle_type, row.vehicle_number);
             refreshLivePreviewAndTotals();
           }
+        }
+      });
+      const initialMatchedVehicle = activeVehicles.find(
+        (v) => v.vehicle_number.toUpperCase() === String(row.vehicle_number || '').trim().toUpperCase()
+      );
+      const vehicleDropdown = createVehicleMasterDropdown({
+        vehicles: activeVehicles,
+        inputId: `lb-row-vehicle-search-${index}`,
+        initialVehicle: initialMatchedVehicle || null,
+        onSelectVehicle: (selected) => {
+          row.vehicle_type = selected.vehicle_type;
+          row.vehicle_number = selected.vehicle_number;
+          vTypeIn.value = selected.vehicle_type;
+          vNumIn.value = selected.vehicle_number;
+          refreshLivePreviewAndTotals();
         }
       });
       const amtIn = el('input', {
@@ -701,6 +737,14 @@ export async function renderLocalBillPage(container, context) {
             el('div', { className: 'form-field form-field--full' }, [
               el('label', { className: 'form-label', text: 'Particulars *' }),
               partIn
+            ]),
+            el('div', { className: 'form-field form-field--full' }, [
+              el('label', {
+                className: 'form-label',
+                text: 'Vehicle Master Suggestion (Auto-fills Type & Number)',
+                attrs: { for: `lb-row-vehicle-search-${index}` }
+              }),
+              vehicleDropdown.element
             ]),
             el('div', { className: 'form-field' }, [
               el('label', { className: 'form-label', text: 'Vehicle Type' }),

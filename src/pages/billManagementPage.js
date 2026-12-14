@@ -88,6 +88,26 @@ export async function renderBillManagementPage(container, context) {
         );
       }
 
+      statusBar.appendChild(
+        el('button', {
+          className: 'btn btn-primary btn-sm',
+          text: 'Download PDF',
+          attrs: { type: 'button' },
+          on: {
+            click: async () => {
+              try {
+                const res = await services.billPdfService.downloadBillPdf(fullBill.id, {
+                  snapshotVersion: showingOriginal ? 'original' : 'latest'
+                });
+                showToast(`Downloaded ${res.filename} (${res.pageCount} page${res.pageCount === 1 ? '' : 's'}).`, 'success');
+              } catch (err) {
+                showToast(getUserFriendlyErrorMessage(err), 'error');
+              }
+            }
+          }
+        })
+      );
+
       renderInvoicePreview(previewContainer, {
         billType: fullBill.bill_type,
         profile: profileSnap,
@@ -105,6 +125,10 @@ export async function renderBillManagementPage(container, context) {
         periodEnd: snap?.billing_period?.end_date || fullBill.period_end || '',
         mainRowDate: snap?.main_row?.date || fullBill.main_row_date || '',
         mainRowParticulars: snap?.main_row?.particulars || fullBill.main_row_particulars || '',
+        mainRowVehicleType:
+          snap?.main_row?.vehicle_type || fullBill.main_row_vehicle_type || '',
+        mainRowVehicleNumber:
+          snap?.main_row?.vehicle_number || fullBill.main_row_vehicle_number || '',
         rows: isMonthly ? [] : itemsSnap,
         supportingTrips: isMonthly ? itemsSnap : [],
         previousBalancePaise:
@@ -436,6 +460,21 @@ export async function renderBillManagementPage(container, context) {
                       on: { click: () => openViewBillModal(bill) }
                     }),
                     el('button', {
+                      className: 'btn btn-primary btn-sm',
+                      text: 'PDF',
+                      attrs: { type: 'button', title: `Download PDF for ${bill.invoice_number}` },
+                      on: {
+                        click: async () => {
+                          try {
+                            const res = await services.billPdfService.downloadBillPdf(bill.id);
+                            showToast(`Downloaded ${res.filename}.`, 'success');
+                          } catch (err) {
+                            showToast(getUserFriendlyErrorMessage(err), 'error');
+                          }
+                        }
+                      }
+                    }),
+                    el('button', {
                       className: 'btn btn-sm',
                       text: 'Edit',
                       attrs: { type: 'button' },
@@ -549,6 +588,21 @@ export async function renderBillManagementPage(container, context) {
                       text: 'View',
                       attrs: { type: 'button' },
                       on: { click: () => openViewBillModal(bill) }
+                    }),
+                    el('button', {
+                      className: 'btn btn-primary btn-sm',
+                      text: 'PDF',
+                      attrs: { type: 'button', title: `Download PDF for ${bill.invoice_number}` },
+                      on: {
+                        click: async () => {
+                          try {
+                            const res = await services.billPdfService.downloadBillPdf(bill.id);
+                            showToast(`Downloaded ${res.filename} (${res.pageCount} page${res.pageCount === 1 ? '' : 's'}).`, 'success');
+                          } catch (err) {
+                            showToast(getUserFriendlyErrorMessage(err), 'error');
+                          }
+                        }
+                      }
                     }),
                     el('button', {
                       className: 'btn btn-sm',

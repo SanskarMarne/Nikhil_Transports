@@ -24,6 +24,8 @@ import { renderDashboardPage } from './pages/dashboardPage.js';
 import { renderBillManagementPage } from './pages/billManagementPage.js';
 import { renderLocalBillPage } from './pages/localBillPage.js';
 import { renderMonthlyBillPage } from './pages/monthlyBillPage.js';
+import { renderAllBillsPage } from './pages/allBillsPage.js';
+import { renderFoldersPage } from './pages/foldersPage.js';
 import { renderDailyTripsPage } from './pages/dailyTripsPage.js';
 import { renderCompaniesPage } from './pages/companiesPage.js';
 import { renderVehiclesPage } from './pages/vehiclesPage.js';
@@ -137,6 +139,10 @@ async function bootstrap() {
         maybeCleanup = await renderLocalBillPage(pageContainer, context);
       } else if (route.id === 'monthly-bill') {
         maybeCleanup = await renderMonthlyBillPage(pageContainer, context);
+      } else if (route.id === 'all-bills') {
+        maybeCleanup = await renderAllBillsPage(pageContainer, context);
+      } else if (route.id === 'folders') {
+        maybeCleanup = await renderFoldersPage(pageContainer, context);
       } else if (route.id === 'daily-trips') {
         maybeCleanup = await renderDailyTripsPage(pageContainer, context);
       } else if (route.id === 'companies') {

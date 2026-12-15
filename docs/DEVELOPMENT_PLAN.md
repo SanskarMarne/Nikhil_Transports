@@ -65,11 +65,11 @@ Build in small, testable phases. Do not generate the whole application in one pa
 
 **Exit criteria:** PDF visual review and arithmetic test cases pass.
 
-## Phase 5 — Folders and search
-- Folder CRUD and move.
-- All Bills.
-- Search/filter.
-- Safe delete and Unfiled behaviour.
+## Phase 5 — Folders and search *(Completed)*
+- Folder CRUD and move (`src/services/folders/folderService.js`, `src/pages/foldersPage.js`).
+- Cross-folder All Bills search & filter view (`src/pages/allBillsPage.js`).
+- Single & bulk Move-to-Folder actions with Unfiled support across `Bill Management`, `My Folders`, and `All Bills`.
+- Safe folder deletion relocating bills to `Unfiled` without altering bills, invoice numbers, snapshots, or Daily Trips.
 
 **Exit criteria:** cross-folder All Bills and deletion safety tests pass.
 

@@ -44,7 +44,7 @@ export const ROUTES = Object.freeze([
     label: 'All Bills',
     shortLabel: 'All Bills',
     section: 'Billing & Trips',
-    phase: 'Phase 5',
+    phase: 'Ready',
     description: 'Search and manage all saved invoices across folders.'
   },
   {
@@ -52,7 +52,7 @@ export const ROUTES = Object.freeze([
     label: 'My Folders',
     shortLabel: 'Folders',
     section: 'Billing & Trips',
-    phase: 'Phase 5',
+    phase: 'Ready',
     description: 'Organise bills into folders and Unfiled.'
   },
   {

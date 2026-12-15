@@ -1,10 +1,13 @@
 import { clearElement, el } from '../utils/sanitize.js';
 import { formatDisplayDate } from '../utils/dates.js';
 import { formatINR } from '../utils/money.js';
-import { confirmAction, openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
 import { getUserFriendlyErrorMessage } from '../utils/errors.js';
-import { renderInvoicePreview } from '../components/invoicePreview.js';
+import {
+  confirmAndDeleteBill,
+  openBillViewModal,
+  openMoveBillToFolderModal
+} from '../components/billViewModal.js';
 
 export async function renderBillManagementPage(container, context) {
   const { services, navigate } = context;
@@ -21,136 +24,6 @@ export async function renderBillManagementPage(container, context) {
   let statusFilter = 'ALL';
   let startDateFilter = '';
   let endDateFilter = '';
-
-  async function openViewBillModal(bill) {
-    const details = await services.billFoundationService.getBillWithDetails(bill.id);
-    const fullBill = details.bill;
-    const isMonthly = fullBill.bill_type === 'MONTHLY';
-    const originalSnapshot = fullBill.issued_snapshot_json;
-    const latestSnapshot = fullBill.active_snapshot_json || fullBill.issued_snapshot_json;
-    const hasRevisions = (fullBill.revision_number || 0) > 0;
-    let showingOriginal = false;
-
-    const previewContainer = el('div', { className: 'invoice-preview-shell' });
-    const statusBar = el('div', {
-      className: 'section-header',
-      attrs: { style: 'margin-bottom: 10px;' }
-    });
-
-    async function renderSnapshotIntoModal() {
-      const snap = showingOriginal ? originalSnapshot : latestSnapshot;
-      const profileSnap = snap?.business_profile || {};
-      const receiverSnap = snap?.receiver || {};
-      const designSnap = snap?.design || {};
-      const totalsSnap = snap?.totals || {};
-      const itemsSnap = showingOriginal
-        ? snap?.items || []
-        : isMonthly
-          ? details.tripLinks.length > 0
-            ? details.tripLinks
-            : snap?.items || []
-          : details.lineItems.length > 0
-            ? details.lineItems
-            : snap?.items || [];
-
-      const [logoUrl, stampUrl] = await Promise.all([
-        services.assetService.getAssetDataUrl(profileSnap.logo_asset_id),
-        services.assetService.getAssetDataUrl(profileSnap.proprietor_stamp_signature_asset_id)
-      ]);
-      if (logoUrl) activeObjectUrls.push(logoUrl);
-      if (stampUrl) activeObjectUrls.push(stampUrl);
-
-      clearElement(statusBar);
-      statusBar.appendChild(
-        el('span', {
-          className: 'status-pill status-pill--info',
-          text: showingOriginal
-            ? 'Viewing Original Issued Snapshot (Preserved)'
-            : hasRevisions
-              ? `Viewing Revision #${fullBill.revision_number}`
-              : `${fullBill.bill_status} Snapshot`
-        })
-      );
-
-      if (hasRevisions) {
-        statusBar.appendChild(
-          el('button', {
-            className: 'btn btn-sm',
-            text: showingOriginal ? `Switch to Latest Revision #${fullBill.revision_number}` : 'View Original Issued Snapshot',
-            attrs: { type: 'button' },
-            on: {
-              click: () => {
-                showingOriginal = !showingOriginal;
-                renderSnapshotIntoModal();
-              }
-            }
-          })
-        );
-      }
-
-      statusBar.appendChild(
-        el('button', {
-          className: 'btn btn-primary btn-sm',
-          text: 'Download PDF',
-          attrs: { type: 'button' },
-          on: {
-            click: async () => {
-              try {
-                const res = await services.billPdfService.downloadBillPdf(fullBill.id, {
-                  snapshotVersion: showingOriginal ? 'original' : 'latest'
-                });
-                showToast(`Downloaded ${res.filename} (${res.pageCount} page${res.pageCount === 1 ? '' : 's'}).`, 'success');
-              } catch (err) {
-                showToast(getUserFriendlyErrorMessage(err), 'error');
-              }
-            }
-          }
-        })
-      );
-
-      renderInvoicePreview(previewContainer, {
-        billType: fullBill.bill_type,
-        profile: profileSnap,
-        logoUrl,
-        stampUrl,
-        invoiceNumber: fullBill.invoice_number,
-        invoiceDate: snap?.invoice_date || fullBill.invoice_date,
-        receiverName: receiverSnap.name || fullBill.receiver_name,
-        receiverCompanyCode: receiverSnap.company_code || fullBill.company_code_snapshot || '',
-        receiverAddress: receiverSnap.address ?? fullBill.receiver_address,
-        receiverContact: receiverSnap.contact ?? fullBill.receiver_contact,
-        receiverContactPerson: receiverSnap.contact_person || '',
-        receiverGstin: receiverSnap.gstin || '',
-        periodStart: snap?.billing_period?.start_date || fullBill.period_start || '',
-        periodEnd: snap?.billing_period?.end_date || fullBill.period_end || '',
-        mainRowDate: snap?.main_row?.date || fullBill.main_row_date || '',
-        mainRowParticulars: snap?.main_row?.particulars || fullBill.main_row_particulars || '',
-        mainRowVehicleType:
-          snap?.main_row?.vehicle_type || fullBill.main_row_vehicle_type || '',
-        mainRowVehicleNumber:
-          snap?.main_row?.vehicle_number || fullBill.main_row_vehicle_number || '',
-        rows: isMonthly ? [] : itemsSnap,
-        supportingTrips: isMonthly ? itemsSnap : [],
-        previousBalancePaise:
-          totalsSnap.previous_balance_paise ?? fullBill.previous_balance_paise,
-        currentBillAmountPaise:
-          totalsSnap.current_bill_amount_paise ?? fullBill.current_bill_amount_paise,
-        totalAmountPaise: totalsSnap.total_amount_paise ?? fullBill.total_amount_paise,
-        amountInWords: totalsSnap.amount_in_words_snapshot || fullBill.amount_in_words_snapshot,
-        includeProprietorStamp:
-          designSnap.include_proprietor_stamp ?? fullBill.include_proprietor_stamp,
-        backgroundColor: designSnap.background_color || fullBill.background_color || '#FFFFFF'
-      });
-    }
-
-    const wrapper = el('div', {}, [statusBar, previewContainer]);
-    await renderSnapshotIntoModal();
-    openModal({
-      title: `${isMonthly ? 'Monthly' : 'Local'} Bill Preview — ${fullBill.invoice_number}`,
-      content: wrapper,
-      maxWidth: '860px'
-    });
-  }
 
   async function render() {
     clearElement(container);
@@ -207,9 +80,9 @@ export async function renderBillManagementPage(container, context) {
     ]);
 
     const stageBanner = el('div', { className: 'alert-box alert-box--info' }, [
-      el('strong', { text: 'Phase 4 Stage 3 Active: ' }),
+      el('strong', { text: 'Billing, PDF & Folder Organisation Active: ' }),
       el('span', {
-        text: 'Both Local Bill Creation and Monthly Bill Creation (with automatic Daily Trips retrieval, supporting pages, and immutable snapshots) are active. Offline binary PDF generation follows in Stage 4.'
+        text: 'Create Local and Monthly Bills with offline A4 PDF download, manage Folders in My Folders, and search across all folders in All Bills.'
       })
     ]);
 
@@ -457,7 +330,7 @@ export async function renderBillManagementPage(container, context) {
                       className: 'btn btn-sm',
                       text: 'View',
                       attrs: { type: 'button' },
-                      on: { click: () => openViewBillModal(bill) }
+                      on: { click: () => openBillViewModal(bill.id, { services, activeObjectUrls }) }
                     }),
                     el('button', {
                       className: 'btn btn-primary btn-sm',
@@ -476,6 +349,19 @@ export async function renderBillManagementPage(container, context) {
                     }),
                     el('button', {
                       className: 'btn btn-sm',
+                      text: 'Move',
+                      attrs: { type: 'button' },
+                      on: {
+                        click: () =>
+                          openMoveBillToFolderModal(bill, {
+                            folders: foldersData.folders,
+                            services,
+                            onMoved: () => render()
+                          })
+                      }
+                    }),
+                    el('button', {
+                      className: 'btn btn-sm',
                       text: 'Edit',
                       attrs: { type: 'button' },
                       on: { click: () => navigate('local-bill', { id: bill.id }) }
@@ -485,23 +371,11 @@ export async function renderBillManagementPage(container, context) {
                       text: 'Delete',
                       attrs: { type: 'button' },
                       on: {
-                        click: async () => {
-                          const ok = await confirmAction({
-                            title: `Delete ${bill.invoice_number}?`,
-                            message:
-                              'Deleting this Local Bill removes the bill record only. Customer Companies and Daily Trips are preserved, and this Invoice Number will never be reused.',
-                            confirmLabel: 'Delete Bill',
-                            danger: true
-                          });
-                          if (!ok) return;
-                          try {
-                            await services.localBillService.deleteLocalBill(bill.id);
-                            showToast(`Deleted Local Bill ${bill.invoice_number}.`, 'info');
-                            await render();
-                          } catch (err) {
-                            showToast(getUserFriendlyErrorMessage(err), 'error');
-                          }
-                        }
+                        click: () =>
+                          confirmAndDeleteBill(bill, {
+                            services,
+                            onDeleted: () => render()
+                          })
                       }
                     })
                   ])
@@ -587,7 +461,7 @@ export async function renderBillManagementPage(container, context) {
                       className: 'btn btn-sm',
                       text: 'View',
                       attrs: { type: 'button' },
-                      on: { click: () => openViewBillModal(bill) }
+                      on: { click: () => openBillViewModal(bill.id, { services, activeObjectUrls }) }
                     }),
                     el('button', {
                       className: 'btn btn-primary btn-sm',
@@ -606,6 +480,19 @@ export async function renderBillManagementPage(container, context) {
                     }),
                     el('button', {
                       className: 'btn btn-sm',
+                      text: 'Move',
+                      attrs: { type: 'button' },
+                      on: {
+                        click: () =>
+                          openMoveBillToFolderModal(bill, {
+                            folders: foldersData.folders,
+                            services,
+                            onMoved: () => render()
+                          })
+                      }
+                    }),
+                    el('button', {
+                      className: 'btn btn-sm',
                       text: 'Edit',
                       attrs: { type: 'button' },
                       on: { click: () => navigate('monthly-bill', { id: bill.id }) }
@@ -615,23 +502,11 @@ export async function renderBillManagementPage(container, context) {
                       text: 'Delete',
                       attrs: { type: 'button' },
                       on: {
-                        click: async () => {
-                          const ok = await confirmAction({
-                            title: `Delete ${bill.invoice_number}?`,
-                            message:
-                              'Deleting this Monthly Bill removes only the bill and its trip links. Daily Trips, Payment Ledger entries, and Customer Companies are preserved, and this Invoice Number will never be reused.',
-                            confirmLabel: 'Delete Bill',
-                            danger: true
-                          });
-                          if (!ok) return;
-                          try {
-                            await services.monthlyBillService.deleteMonthlyBill(bill.id);
-                            showToast(`Deleted Monthly Bill ${bill.invoice_number}.`, 'info');
-                            await render();
-                          } catch (err) {
-                            showToast(getUserFriendlyErrorMessage(err), 'error');
-                          }
-                        }
+                        click: () =>
+                          confirmAndDeleteBill(bill, {
+                            services,
+                            onDeleted: () => render()
+                          })
                       }
                     })
                   ])

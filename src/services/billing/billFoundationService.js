@@ -1,7 +1,12 @@
 import { STORES } from '../../database/schema.js';
 import { getDatabase } from '../../database/db.js';
 import { NotFoundError, ValidationError } from '../../utils/errors.js';
-import { compareDateStrings, getTodayLocalDateString } from '../../utils/dates.js';
+import {
+  compareDateStrings,
+  formatDisplayDate,
+  getTodayLocalDateString,
+  isValidDateString
+} from '../../utils/dates.js';
 import { normalizeText } from '../../utils/sanitize.js';
 import { requireValidDate, validateEnum, validateMaxLength } from '../../utils/validators.js';
 import { calculateBillTotals } from './billCalculator.js';
@@ -64,6 +69,7 @@ export function createBillFoundationService({
     folderId = 'ALL', // 'ALL' | 'UNFILED' | folder UUID
     billType = 'ALL',
     billStatus = 'ALL',
+    companyId = 'ALL',
     search = '',
     startDate = '',
     endDate = ''
@@ -85,6 +91,10 @@ export function createBillFoundationService({
     const q = normalizeText(search).toLowerCase();
 
     return allBills
+      .map((bill) => ({
+        ...bill,
+        folder_name: bill.folder_id ? folderMap.get(bill.folder_id) || 'Unknown Folder' : 'Unfiled'
+      }))
       .filter((bill) => {
         if (folderId === 'UNFILED' && bill.folder_id) return false;
         if (folderId !== 'ALL' && folderId !== 'UNFILED' && bill.folder_id !== folderId) {
@@ -92,22 +102,27 @@ export function createBillFoundationService({
         }
         if (billType !== 'ALL' && bill.bill_type !== billType) return false;
         if (billStatus !== 'ALL' && bill.bill_status !== billStatus) return false;
+        if (companyId !== 'ALL' && bill.company_id !== companyId) return false;
         if (cleanStart && compareDateStrings(bill.invoice_date, cleanStart) < 0) return false;
         if (cleanEnd && compareDateStrings(bill.invoice_date, cleanEnd) > 0) return false;
 
         if (!q) return true;
+        const displayDate =
+          bill.invoice_date && isValidDateString(bill.invoice_date)
+            ? formatDisplayDate(bill.invoice_date)
+            : '';
         return (
           (bill.invoice_number || '').toLowerCase().includes(q) ||
           (bill.receiver_name || '').toLowerCase().includes(q) ||
           (bill.company_name_snapshot || '').toLowerCase().includes(q) ||
           (bill.company_code_snapshot || '').toLowerCase().includes(q) ||
-          (bill.bill_name || '').toLowerCase().includes(q)
+          (bill.company_gstin_snapshot || '').toLowerCase().includes(q) ||
+          (bill.bill_name || '').toLowerCase().includes(q) ||
+          (bill.folder_name || '').toLowerCase().includes(q) ||
+          (bill.invoice_date || '').toLowerCase().includes(q) ||
+          displayDate.toLowerCase().includes(q)
         );
       })
-      .map((bill) => ({
-        ...bill,
-        folder_name: bill.folder_id ? folderMap.get(bill.folder_id) || 'Unknown Folder' : 'Unfiled'
-      }))
       .sort((a, b) => {
         if (a.invoice_date !== b.invoice_date) return a.invoice_date < b.invoice_date ? 1 : -1;
         return a.created_at < b.created_at ? 1 : -1;

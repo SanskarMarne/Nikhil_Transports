@@ -842,31 +842,59 @@ export async function renderDailyTripsPage(container, context) {
     );
 
     function syncPaymentFieldsVisibility() {
+      const paymentInputs = [
+        initModeSelect,
+        initMethodSelect,
+        initPayDateInput,
+        initPartialAmountInput
+      ];
+
       if (isEditing) {
         localPaymentSection.hidden = true;
+        localPaymentSection.style.display = 'none';
         monthlyPaymentNotice.hidden = true;
+        monthlyPaymentNotice.style.display = 'none';
+        for (const inp of paymentInputs) inp.disabled = true;
         return;
       }
+
       const company = activeCompanies.find((c) => c.id === companySelect.value);
       if (!company) {
         companyAutofillBadge.textContent = 'Select or type Company ID to autofill name & type.';
         localPaymentSection.hidden = true;
+        localPaymentSection.style.display = 'none';
         monthlyPaymentNotice.hidden = true;
+        monthlyPaymentNotice.style.display = 'none';
+        for (const inp of paymentInputs) inp.disabled = true;
         return;
       }
 
       companyAutofillBadge.textContent = `${company.name} · Type: ${company.company_type}`;
       if (company.company_type === 'MONTHLY') {
         localPaymentSection.hidden = true;
+        localPaymentSection.style.display = 'none';
         monthlyPaymentNotice.hidden = false;
+        monthlyPaymentNotice.style.display = '';
+        initModeSelect.value = 'PENDING';
+        initPartialAmountInput.value = '';
+        for (const inp of paymentInputs) inp.disabled = true;
       } else {
         monthlyPaymentNotice.hidden = true;
+        monthlyPaymentNotice.style.display = 'none';
         localPaymentSection.hidden = false;
+        localPaymentSection.style.display = '';
+        for (const inp of paymentInputs) inp.disabled = false;
         const mode = initModeSelect.value;
         const showMethodAndDate = mode === 'PAID' || mode === 'PARTIAL';
         methodField.hidden = !showMethodAndDate;
+        methodField.style.display = showMethodAndDate ? '' : 'none';
         payDateField.hidden = !showMethodAndDate;
+        payDateField.style.display = showMethodAndDate ? '' : 'none';
         partialAmountField.hidden = mode !== 'PARTIAL';
+        partialAmountField.style.display = mode === 'PARTIAL' ? '' : 'none';
+        initMethodSelect.disabled = !showMethodAndDate;
+        initPayDateInput.disabled = !showMethodAndDate;
+        initPartialAmountInput.disabled = mode !== 'PARTIAL';
       }
     }
 

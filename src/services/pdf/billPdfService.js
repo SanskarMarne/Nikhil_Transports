@@ -539,9 +539,8 @@ function drawSummaryAndFooter(doc, model, stampImage, startY, preMeasured = null
 function drawSupportingPageHeader(doc, model) {
   const { marginMm, contentWidthMm } = A4_PORTRAIT;
   const y = marginMm;
-  const h = 18;
+  const h = 14;
   const businessName = (model.businessProfile.business_name || 'NIKHIL TRANSPORTS').toUpperCase();
-  const customerLabel = `${model.receiver.company_code ? `${model.receiver.company_code} | ` : ''}${model.receiver.name || '—'}`;
 
   doc.setDrawColor(25, 25, 25);
   doc.setLineWidth(0.3);
@@ -550,26 +549,13 @@ function drawSupportingPageHeader(doc, model) {
   doc.setFont('NotoSans', 'bold');
   doc.setFontSize(10.5);
   doc.setTextColor(17, 17, 17);
-  const titleLines = doc.splitTextToSize(`${businessName} — SUPPORTING TRIP DETAILS`, 128);
-  doc.text(titleLines[0], marginMm + 3.5, y + 6.8);
-
-  doc.setFont('NotoSans', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(45, 45, 45);
-  const custLines = doc.splitTextToSize(`Customer: ${customerLabel}`, 128);
-  doc.text(custLines[0], marginMm + 3.5, y + 13);
+  const titleLines = doc.splitTextToSize(`${businessName} — SUPPORTING TRIP DETAILS`, 132);
+  doc.text(titleLines[0], marginMm + 3.5, y + 9);
 
   doc.setFont('NotoSans', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(17, 17, 17);
-  doc.text(`Invoice No.: ${model.invoiceNumber}`, marginMm + contentWidthMm - 3.5, y + 6.8, {
-    align: 'right'
-  });
-
-  doc.setFont('NotoSans', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(85, 85, 85);
-  doc.text('Monthly Trip Annex (Informational Details)', marginMm + contentWidthMm - 3.5, y + 13, {
+  doc.text(`Invoice No.: ${model.invoiceNumber}`, marginMm + contentWidthMm - 3.5, y + 9, {
     align: 'right'
   });
 }
@@ -702,7 +688,9 @@ export function renderBillPdfDocument(model, { fonts, logoImage = null, stampIma
     doc.addPage('a4', 'portrait');
     const supportingRows = model.supportingTrips.map((row, idx) => [
       String(row.serial_number ?? idx + 1),
-      formatInvoiceDateDisplay(row.entry_date || row.trip_date || row.line_date),
+      formatInvoiceDateDisplay(
+        row.trip_entry_date_snapshot || row.entry_date || row.trip_date || row.line_date
+      ),
       row.particulars || row.particulars_snapshot || '—',
       row.vehicle_type_snapshot || row.vehicle_type || '',
       row.vehicle_number_snapshot || row.vehicle_number || '',
@@ -710,8 +698,8 @@ export function renderBillPdfDocument(model, { fonts, logoImage = null, stampIma
     ]);
 
     autoTable(doc, {
-      startY: 30,
-      margin: { top: 30, left: 10, right: 10, bottom: 20 },
+      startY: 26,
+      margin: { top: 26, left: 10, right: 10, bottom: 20 },
       tableWidth: 190,
       theme: 'grid',
       showHead: 'everyPage',
@@ -749,24 +737,17 @@ export function renderBillPdfDocument(model, { fonts, logoImage = null, stampIma
       }
     });
 
-    let summaryY = (doc.lastAutoTable?.finalY ?? 30) + 3.5;
+    let summaryY = (doc.lastAutoTable?.finalY ?? 26) + 3.5;
     if (summaryY + 13 > 279) {
       doc.addPage('a4', 'portrait');
       fillPageBackground(doc, model.backgroundColor);
       drawSupportingPageHeader(doc, model);
-      summaryY = 31;
+      summaryY = 27;
     }
 
     doc.setDrawColor(25, 25, 25);
     doc.setLineWidth(0.3);
     doc.rect(A4_PORTRAIT.marginMm, summaryY, A4_PORTRAIT.contentWidthMm, 11);
-    doc.setFont('NotoSans', 'normal');
-    doc.setFontSize(8.5);
-    doc.text(
-      `Total Supporting Trips: ${model.supportingTrips.length} (Details only — included on Page 1)`,
-      A4_PORTRAIT.marginMm + 3.5,
-      summaryY + 6.9
-    );
     doc.setFont('NotoSans', 'bold');
     doc.setFontSize(9);
     doc.text(

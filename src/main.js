@@ -16,6 +16,7 @@ import { createBillFoundationService } from './services/billing/billFoundationSe
 import { createLocalBillService } from './services/billing/localBillService.js';
 import { createMonthlyBillService } from './services/billing/monthlyBillService.js';
 import { createFolderService } from './services/folders/folderService.js';
+import { createBackupService } from './services/backup/backupService.js';
 import { createAppShell } from './app/navigation.js';
 import { createRouter } from './app/router.js';
 import { registerAppServiceWorker } from './services/pwa/swRegister.js';
@@ -28,6 +29,7 @@ import { renderFoldersPage } from './pages/foldersPage.js';
 import { renderDailyTripsPage } from './pages/dailyTripsPage.js';
 import { renderCompaniesPage } from './pages/companiesPage.js';
 import { renderVehiclesPage } from './pages/vehiclesPage.js';
+import { renderBackupRestorePage } from './pages/backupRestorePage.js';
 import { renderSettingsPage } from './pages/settingsPage.js';
 import { renderPlaceholderPage } from './pages/placeholderPage.js';
 import { showToast } from './components/toast.js';
@@ -73,6 +75,7 @@ async function bootstrap() {
   const localBillService = createLocalBillService({ repos, billFoundationService });
   const monthlyBillService = createMonthlyBillService({ repos, billFoundationService });
   const folderService = createFolderService({ repos });
+  const backupService = createBackupService({ repos });
 
   // Lazy-load offline jsPDF + Noto Sans engine on demand so initial cold startup stays fast.
   let pdfServicePromise = null;
@@ -103,7 +106,8 @@ async function bootstrap() {
     localBillService,
     monthlyBillService,
     billPdfService,
-    folderService
+    folderService,
+    backupService
   };
 
   let deferredInstallPrompt = null;
@@ -180,6 +184,8 @@ async function bootstrap() {
         maybeCleanup = await renderCompaniesPage(pageContainer, context);
       } else if (route.id === 'vehicles') {
         maybeCleanup = await renderVehiclesPage(pageContainer, context);
+      } else if (route.id === 'backup-restore') {
+        maybeCleanup = await renderBackupRestorePage(pageContainer, context);
       } else if (route.id === 'settings') {
         maybeCleanup = await renderSettingsPage(pageContainer, context);
       } else {
@@ -206,6 +212,24 @@ async function bootstrap() {
   if (router.getCurrentRoute().id === 'dashboard') {
     await renderCurrentRoute(router.getCurrentRoute());
   }
+
+  // Non-blocking background check for due/missed month-end backups on app open.
+  setTimeout(() => {
+    backupService
+      .checkAndRunScheduledBackups()
+      .then((res) => {
+        if (res?.createdCount > 0) {
+          showToast(
+            `Generated ${res.createdCount} scheduled backup(s). Open Backup & Restore to download & upload to Telegram.`,
+            'info',
+            7000
+          );
+        }
+      })
+      .catch(() => {
+        // Never interrupt normal app usage if background schedule check fails.
+      });
+  }, 500);
 }
 
 bootstrap().catch((err) => {

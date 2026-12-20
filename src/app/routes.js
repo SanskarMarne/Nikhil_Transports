@@ -76,8 +76,8 @@ export const ROUTES = Object.freeze([
     label: 'Backup & Restore',
     shortLabel: 'Backup',
     section: 'System',
-    phase: 'Phase 7',
-    description: 'Encrypted local ZIP backups, schedule checks, and staged restore.'
+    phase: 'Ready',
+    description: 'Local backups, automatic month-end schedule, Telegram workflow, and safe restore.'
   },
   {
     id: 'settings',

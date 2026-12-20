@@ -1,3 +1,8 @@
+/* Respect HTML [hidden] across flex/grid containers (author display rules would otherwise override UA [hidden]) */
+[hidden] {
+  display: none !important;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;

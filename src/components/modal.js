@@ -82,14 +82,20 @@ export function confirmAction({
 /**
  * Open a custom accessible modal dialog and return a `close()` controller.
  */
-export function openModal({ title, content, maxWidth = '520px' }) {
+export function openModal({ title, content, maxWidth = '520px', onClose = null }) {
   const previousFocus = document.activeElement;
+  let closed = false;
 
   const close = () => {
+    if (closed) return;
+    closed = true;
     document.removeEventListener('keydown', onKeyDown);
     overlay.remove();
     if (previousFocus && typeof previousFocus.focus === 'function') {
       previousFocus.focus();
+    }
+    if (typeof onClose === 'function') {
+      onClose();
     }
   };
 

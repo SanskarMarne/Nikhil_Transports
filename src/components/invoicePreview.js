@@ -15,34 +15,60 @@ function formatInvoiceDateDisplay(dateStr) {
 export function renderInvoicePreview(container, data) {
     clearElement(container);
 
-  const {
-    billType = 'LOCAL',
-    profile = {},
-    logoUrl = null,
-    stampUrl = null,
-    invoiceNumber = 'NT-0001',
-    invoiceDate = '',
-    receiverName = '',
-    receiverCompanyCode = '',
-    receiverAddress = '',
-    receiverContact = '',
-    receiverContactPerson = '',
-    receiverGstin = '',
-    periodStart = '',
-    periodEnd = '',
-    mainRowDate = '',
-    mainRowParticulars = '',
-    mainRowVehicleType = '',
-    mainRowVehicleNumber = '',
-    rows = [],
-    supportingTrips = [],
-    previousBalancePaise = 0,
-    currentBillAmountPaise = 0,
-    totalAmountPaise = 0,
-    amountInWords = 'Rupees Zero Only',
-    includeProprietorStamp = false,
-    backgroundColor = '#FFFFFF'
-  } = data;
+    const {
+        billType = 'LOCAL',
+        profile = {},
+        logoUrl = null,
+        stampUrl = null,
+        invoiceNumber = 'NT-0001',
+        invoiceDate = '',
+        receiverName = '',
+        receiverCompanyCode = '',
+        receiverAddress = '',
+        receiverContact = '',
+        receiverContactPerson = '',
+        receiverGstin = '',
+        periodStart = '',
+        periodEnd = '',
+        mainRowDate = '',
+        mainRowParticulars = '',
+        rows = [],
+        supportingTrips = [],
+        previousBalancePaise = 0,
+        currentBillAmountPaise = 0,
+        totalAmountPaise = 0,
+        amountInWords = 'Rupees Zero Only',
+        includeProprietorStamp = false,
+        backgroundColor = '#FFFFFF'
+    } = data;
+    const {
+        billType = 'LOCAL',
+        profile = {},
+        logoUrl = null,
+        stampUrl = null,
+        invoiceNumber = 'NT-0001',
+        invoiceDate = '',
+        receiverName = '',
+        receiverCompanyCode = '',
+        receiverAddress = '',
+        receiverContact = '',
+        receiverContactPerson = '',
+        receiverGstin = '',
+        periodStart = '',
+        periodEnd = '',
+        mainRowDate = '',
+        mainRowParticulars = '',
+        mainRowVehicleType = '',
+        mainRowVehicleNumber = '',
+        rows = [],
+        supportingTrips = [],
+        previousBalancePaise = 0,
+        currentBillAmountPaise = 0,
+        totalAmountPaise = 0,
+        amountInWords = 'Rupees Zero Only',
+        includeProprietorStamp = false,
+        backgroundColor = '#FFFFFF'
+    } = data;
 
     const isMonthly = billType === 'MONTHLY';
     const supportingPages = isMonthly ? paginateSupportingTrips(supportingTrips) : [];
@@ -69,19 +95,32 @@ export function renderInvoicePreview(container, data) {
         bankLines.push(profile.bank_details);
     }
 
-  const page1Rows = isMonthly
-    ? [
-        {
-          line_date: mainRowDate || periodEnd || invoiceDate,
-          particulars:
-            mainRowParticulars ||
-            `Monthly Transportation Charges (${formatInvoiceDateDisplay(periodStart)} to ${formatInvoiceDateDisplay(periodEnd)} · ${supportingTrips.length} Trip${supportingTrips.length === 1 ? '' : 's'})`,
-          vehicle_type: mainRowVehicleType || 'As per attached sheet',
-          vehicle_number: mainRowVehicleNumber || `${supportingTrips.length} Trip(s)`,
-          amount_paise: currentBillAmountPaise
-        }
-      ]
-    : rows;
+    const page1Rows = isMonthly
+        ? [
+            {
+                line_date: mainRowDate || periodEnd || invoiceDate,
+                particulars:
+                    mainRowParticulars ||
+                    `Monthly Transportation Charges (${formatInvoiceDateDisplay(periodStart)} to ${formatInvoiceDateDisplay(periodEnd)} · ${supportingTrips.length} Trip${supportingTrips.length === 1 ? '' : 's'})`,
+                vehicle_type: 'As per attached sheet',
+                vehicle_number: `${supportingTrips.length} Trip(s)`,
+                amount_paise: currentBillAmountPaise
+            }
+        ]
+        : rows;
+    const page1Rows = isMonthly
+        ? [
+            {
+                line_date: mainRowDate || periodEnd || invoiceDate,
+                particulars:
+                    mainRowParticulars ||
+                    `Monthly Transportation Charges (${formatInvoiceDateDisplay(periodStart)} to ${formatInvoiceDateDisplay(periodEnd)} · ${supportingTrips.length} Trip${supportingTrips.length === 1 ? '' : 's'})`,
+                vehicle_type: mainRowVehicleType || 'As per attached sheet',
+                vehicle_number: mainRowVehicleNumber || `${supportingTrips.length} Trip(s)`,
+                amount_paise: currentBillAmountPaise
+            }
+        ]
+        : rows;
 
     const periodText =
         isMonthly && periodStart && periodEnd
@@ -318,7 +357,9 @@ export function renderInvoicePreview(container, data) {
                                         attrs: { style: 'text-align: center;' }
                                     }),
                                     el('td', {
-                                        text: formatInvoiceDateDisplay(row.entry_date || row.trip_date || row.line_date)
+                                        text: formatInvoiceDateDisplay(
+                                            row.trip_entry_date_snapshot || row.entry_date || row.trip_date || row.line_date
+                                        )
                                     }),
                                     el('td', { text: row.particulars || row.particulars_snapshot || '—' }),
                                     el('td', {

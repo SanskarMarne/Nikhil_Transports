@@ -81,18 +81,11 @@ Build in small, testable phases. Do not generate the whole application in one pa
 
 **Exit criteria:** documented supported browser matrix and offline acceptance suite passes.
 
-## Phase 7 — Backup & Restore
-- Finalise backup manifest and archive format.
-- Master password setup and safe handling.
-- Full and incremental snapshot engine.
-- Change journal and historical cutoff reconstruction.
-- Last-day-of-month scheduler checks.
-- Missed-backup detection.
-- Filename generation using scheduled date.
-- SHA-256 and archive verification.
-- Backup History.
-- Manual Telegram upload guidance and confirmation.
-- Staging restore and safety backup.
+## Phase 7 — Backup & Restore *(Completed)*
+- Automatic month-end backup scheduling & missed-backup catchup on launch with duplicate prevention (`src/services/backup/backupScheduleService.js`, `src/services/backup/backupService.js`).
+- January annual full (previous year + Jan), March/June/September YTD full, and other-month incremental backups with full backup dates in `.ntbak.json` filenames and retained `backup_history` + `backup_archives`.
+- Salted PBKDF2-SHA256 backup password protection (`src/services/backup/backupPasswordService.js`, zero plaintext password storage; unencrypted JSON + SHA-256 checksum).
+- Atomic IndexedDB restore with format/version/checksum/password validation, optional pre-restore safety backup, manual Telegram upload confirmation, and responsive Backup & Restore page (`src/pages/backupRestorePage.js`).
 
 **Exit criteria:** restore drill succeeds for annual full + consolidated full + incremental chain; missed backup cutoff test passes; no data loss on failed restore.
 

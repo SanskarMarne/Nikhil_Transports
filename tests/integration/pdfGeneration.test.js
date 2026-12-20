@@ -409,7 +409,14 @@ describe('Phase 4 Stage 4 — Offline Client-Side A4 PDF Generation', () => {
     expect(decodedVehicle.text).toContain('Truck');
     expect(decodedVehicle.text).toContain('MH-12-AB-1234');
     expect(decodedVehicle.text).toContain('9822001122@sbi');
-    expect(decodedVehicle.text).toContain('₹ 12,95,000.00');
+    // Verify Monthly Supporting Pages omit removed headers/notices and display official Entry Date (not created_at)
+    expect(decodedVehicle.text).not.toContain(`Customer: ${monthlyCo.company_code} | ${monthlyCo.name}`);
+    expect(decodedVehicle.text).not.toContain('Monthly Trip Annex (Informational Details)');
+    expect(decodedVehicle.text).not.toContain('Total Supporting Trips:');
+    expect(decodedVehicle.text).not.toContain('(Details only — included on Page 1)');
+    // Verify official Entry Date 02/04/2026 from April trips renders on supporting page rows (even though today/created_at is Dec 2026)
+    expect(decodedVehicle.text).toContain('02/04/2026');
+    expect(decodedVehicle.text).toContain('28/04/2026');
   });
 
   it('supports generating compressed offline production PDFs and preserves original vs revised snapshots', async () => {

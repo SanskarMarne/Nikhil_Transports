@@ -31,7 +31,9 @@ describe('PWA and GitHub Pages subdirectory compatibility', () => {
     const distHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
     expect(distHtml).toContain('href="./manifest.webmanifest"');
     expect(distHtml).toContain('href="./assets/icons/icon-192.png"');
-    expect(distHtml).not.toMatch(/(?:href|src)="\/(?!\/)/);
+    // Built Vite bundle links must use the configured /Nikhil_Transports/ repository subpath (never bare root /assets/)
+    expect(distHtml).toContain('/Nikhil_Transports/assets/');
+    expect(distHtml).not.toMatch(/(?:href|src)="\/(?!Nikhil_Transports\/|\/)/);
 
     const distSw = fs.readFileSync(path.join(distDir, 'service-worker.js'), 'utf8');
     const match = distSw.match(/self\.__PRECACHE_URLS__\s*=\s*(\[[\s\S]*?\]);/);

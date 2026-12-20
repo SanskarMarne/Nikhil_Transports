@@ -26,8 +26,8 @@ function pwaPrecacheManifestPlugin() {
       if (fs.existsSync(distIndexPath)) {
         let html = fs.readFileSync(distIndexPath, 'utf8');
         html = html
-          .replace(/href="\.\/assets\/manifest-[^"]+\.webmanifest"/g, 'href="./manifest.webmanifest"')
-          .replace(/href="\.\/assets\/icon-192-[^"]+\.png"/g, 'href="./assets/icons/icon-192.png"');
+          .replace(/(?:href|src)="(\.?\/?(?:Nikhil_Transports\/)?assets\/manifest-[^"]+\.webmanifest)"/g, 'href="./manifest.webmanifest"')
+          .replace(/href="(\.?\/?(?:Nikhil_Transports\/)?assets\/icon-192-[^"]+\.png)"/g, 'href="./assets/icons/icon-192.png"');
         fs.writeFileSync(distIndexPath, html, 'utf8');
       }
 
@@ -96,7 +96,7 @@ function pwaPrecacheManifestPlugin() {
 }
 
 export default defineConfig({
-  base: './',
+  base: '/Nikhil_Transports/',
   build: {
     outDir: 'dist',
     emptyOutDir: true

@@ -14,4 +14,7 @@
 - [x] **Task 3 — Monthly Bill PDF Supporting Pages (`billPdfService.js`, `invoicePreview.js`)**:
   - Removed `Customer: ...`, `Monthly Trip Annex (Informational Details)`, and `Total Supporting Trips: ... (Details only — included on Page 1)` from Page 2+.
   - Fixed trip date lookup to read `trip_entry_date_snapshot` (official trip Entry Date saved in `bill_trip_links`) so every listed supporting trip displays its official Entry Date across all pages instead of `—` or created/updated timestamps.
+- [x] **GitHub Pages 404 Fix (`.github/workflows/deploy.yml`, `vite.config.js`, `tests/unit/pwaBuildCompatibility.test.js`)**:
+  - Added `.github/workflows/deploy.yml` to run `npm ci`, `npm run build`, verify `dist/index.html`, upload `dist/` via `actions/upload-pages-artifact@v3`, and deploy via `actions/deploy-pages@v4`.
+  - Updated `vite.config.js` `base` to `'/Nikhil_Transports/'` and aligned `pwaPrecacheManifestPlugin()` + `pwaBuildCompatibility.test.js`.
 - [x] Added regression tests and verified `npm test` + `npm run build`.

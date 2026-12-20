@@ -110,7 +110,7 @@ Owns database opening, schema versioning, indexes, and migrations (`v001_initial
   - `src/pages/monthlyBillPage.js` (`#/monthly-bill`): Monthly Bill creation/editing screen with searchable `MONTHLY` company dropdown (`COM-XXX | Name`), inclusive Start/End Date trip retrieval, previously-billed indicators, Page 1 service description & optional Vehicle Master auto-fill, live multi-page preview, and saved-bill PDF download.
 
 ### PWA layer
-Service worker caches only the app shell and safe static assets. Do not cache sensitive generated bills/backups in a public/shared cache by default.
+Service worker caches only the app shell and safe static assets (including lazy PDF chunks and local Noto Sans `.ttf` fonts). Do not cache sensitive generated bills/backups in a public/shared cache by default. Includes offline fetch fallback responses, non-destructive IndexedDB health checks (`checkDatabaseHealth`), SHA-256 asset verification, and graceful offline update handling (`swRegister.js`).
 
 ## 5. Data and transaction rules
 

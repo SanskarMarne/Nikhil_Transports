@@ -55,13 +55,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const requestUrl = new URL(request.url);
+  let requestUrl;
+  try {
+    requestUrl = new URL(request.url);
+  } catch {
+    return;
+  }
+
   if (requestUrl.origin !== self.location.origin) {
     return;
   }
 
-  // Never cache blob/data URLs or sensitive runtime exports if any path uses them.
-  if (requestUrl.pathname.includes('/export/') || requestUrl.pathname.includes('/backup/')) {
+  // Never intercept or cache blob/data URLs or sensitive runtime exports/backups.
+  if (
+    requestUrl.protocol === 'blob:' ||
+    requestUrl.protocol === 'data:' ||
+    requestUrl.pathname.includes('/export/') ||
+    requestUrl.pathname.includes('/backup/')
+  ) {
     return;
   }
 
@@ -79,28 +90,49 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => caches.match('./', { ignoreSearch: true }));
+          .catch(() =>
+            caches.match('./', { ignoreSearch: true }).then(
+              (rootCached) =>
+                rootCached ||
+                new Response(
+                  '<!doctype html><html><body><h2>Nikhil Transports is offline</h2><p>App shell cache is unavailable. Reconnect once to cache the app.</p></body></html>',
+                  { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+                )
+            )
+          );
       })
     );
     return;
   }
 
-  // Cache-first for static app-shell assets (JS, CSS, fonts, icons, manifest).
+  // Cache-first for static app-shell assets (JS, CSS, fonts, icons, manifest) with offline resilience.
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      return fetch(request).then((networkResponse) => {
-        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
-          const responseClone = networkResponse.clone();
-          caches.open(SHELL_CACHE_NAME).then((cache) => {
-            cache.put(request, responseClone);
-          });
-        }
-        return networkResponse;
-      });
+      return fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+            const responseClone = networkResponse.clone();
+            caches.open(SHELL_CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() =>
+          caches.match(request, { ignoreSearch: true }).then(
+            (fallbackMatch) =>
+              fallbackMatch ||
+              new Response('Offline resource unavailable.', {
+                status: 503,
+                statusText: 'Service Unavailable',
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+              })
+          )
+        );
     })
   );
 });

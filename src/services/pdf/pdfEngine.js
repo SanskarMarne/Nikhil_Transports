@@ -102,6 +102,7 @@ async function convertWebpBytesToPng(bytes) {
 
 /**
  * Prepare a stored asset blob for jsPDF embedding with intrinsic aspect ratio.
+ * Returns null gracefully if image bytes are missing or have corrupted headers.
  * @param {Uint8Array | ArrayBuffer | null} rawBytes
  * @param {string} mimeType
  * @returns {Promise<{ dataUrl: string, format: 'PNG' | 'JPEG', width: number, height: number } | null>}
@@ -109,7 +110,7 @@ async function convertWebpBytesToPng(bytes) {
 export async function preparePdfImage(rawBytes, mimeType = 'image/png') {
   if (!rawBytes) return null;
   const bytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
-  if (bytes.byteLength === 0) return null;
+  if (bytes.byteLength < 8) return null;
 
   const normalizedMime = String(mimeType || '').toLowerCase();
   if (normalizedMime === 'image/webp') {
@@ -119,13 +120,17 @@ export async function preparePdfImage(rawBytes, mimeType = 'image/png') {
   const isJpeg = normalizedMime === 'image/jpeg' || normalizedMime === 'image/jpg';
   const format = isJpeg ? 'JPEG' : 'PNG';
   const dims = isJpeg ? readJpegDimensions(bytes) : readPngDimensions(bytes);
+  if (!dims || dims.width <= 0 || dims.height <= 0) {
+    return null;
+  }
+
   const dataUrl = `data:${isJpeg ? 'image/jpeg' : 'image/png'};base64,${uint8ArrayToBase64(bytes)}`;
 
   return {
     dataUrl,
     format,
-    width: dims?.width || 100,
-    height: dims?.height || 100
+    width: dims.width,
+    height: dims.height
   };
 }
 

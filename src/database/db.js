@@ -1,5 +1,5 @@
 import { openDB } from 'idb';
-import { DB_NAME, DB_VERSION } from './schema.js';
+import { DB_NAME, DB_VERSION, STORES } from './schema.js';
 import { runMigrations } from './migrations/index.js';
 import { DatabaseError } from '../utils/errors.js';
 
@@ -49,18 +49,82 @@ export async function openAppDatabase(options = {}) {
 
 /**
  * Return the singleton database connection for the active application database.
+ * Automatically reopens if the underlying connection closed or terminated.
  * @param {string} [dbName]
  * @returns {Promise<import('idb').IDBPDatabase>}
  */
-export function getDatabase(dbName = DB_NAME) {
-  if (!activeDbPromise || activeDbName !== dbName) {
-    activeDbName = dbName;
-    activeDbPromise = openAppDatabase({ dbName }).catch((err) => {
+export async function getDatabase(dbName = DB_NAME) {
+  if (activeDbPromise && activeDbName === dbName) {
+    try {
+      const existing = await activeDbPromise;
+      if (existing && existing.objectStoreNames && existing.objectStoreNames.length >= 0) {
+        return existing;
+      }
+    } catch {
+      activeDbPromise = null;
+    }
+  }
+
+  activeDbName = dbName;
+  activeDbPromise = openAppDatabase({ dbName })
+    .then((db) => {
+      if (typeof db.addEventListener === 'function') {
+        db.addEventListener('close', () => {
+          if (activeDbName === dbName) {
+            activeDbPromise = null;
+          }
+        });
+      }
+      return db;
+    })
+    .catch((err) => {
       activeDbPromise = null;
       throw err;
     });
-  }
   return activeDbPromise;
+}
+
+/**
+ * Non-destructive health check verifying all expected IndexedDB stores exist and are readable.
+ * Never deletes, drops, or modifies stored business records.
+ * @param {import('idb').IDBPDatabase} [dbInstance]
+ */
+export async function checkDatabaseHealth(dbInstance = null) {
+  const expectedStores = Object.values(STORES);
+  try {
+    const db = dbInstance || (await getDatabase());
+    const missingStores = expectedStores.filter((name) => !db.objectStoreNames.contains(name));
+    const unreadableStores = [];
+
+    for (const storeName of expectedStores) {
+      if (missingStores.includes(storeName)) continue;
+      try {
+        await db.count(storeName);
+      } catch {
+        unreadableStores.push(storeName);
+      }
+    }
+
+    return {
+      healthy: missingStores.length === 0 && unreadableStores.length === 0,
+      dbName: db.name,
+      version: db.version,
+      expectedStoreCount: expectedStores.length,
+      missingStores,
+      unreadableStores,
+      error: null
+    };
+  } catch (err) {
+    return {
+      healthy: false,
+      dbName: DB_NAME,
+      version: DB_VERSION,
+      expectedStoreCount: expectedStores.length,
+      missingStores: [],
+      unreadableStores: [],
+      error: err?.message || 'Unable to inspect IndexedDB storage.'
+    };
+  }
 }
 
 /**

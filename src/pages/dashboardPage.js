@@ -1,4 +1,5 @@
 import { ROUTES } from '../app/routes.js';
+import { checkDatabaseHealth } from '../database/db.js';
 import { DB_NAME, DB_VERSION } from '../database/schema.js';
 import {
   formatBytes,
@@ -64,10 +65,11 @@ export async function renderDashboardPage(container, context) {
     })
   ]);
 
-  const [deviceId, storageStatus, companies, vehicles, bills, tripFiles, trips, profile] =
+  const [deviceId, storageStatus, dbHealth, companies, vehicles, bills, tripFiles, trips, profile] =
     await Promise.all([
       repos.settings.getSetting('device_id', 'Uninitialized'),
       getStorageStatus(),
+      checkDatabaseHealth(),
       repos.companies.getAll(),
       repos.vehicles.getAll(),
       repos.bills.getAll(),
@@ -194,7 +196,11 @@ export async function renderDashboardPage(container, context) {
       }),
       el('p', {
         className: 'card-meta',
-        text: `${DB_NAME} · ${bills.length} Bills`
+        text: `${DB_NAME} · ${bills.length} Bills · ${
+          dbHealth.healthy
+            ? `${dbHealth.expectedStoreCount}/${dbHealth.expectedStoreCount} Stores Healthy`
+            : 'Attention: Storage Issue Detected'
+        }`
       }),
       el('p', { className: 'card-meta', text: `${persistenceLabel} · ${quotaText}` }),
       el('p', { className: 'card-meta', text: `Device ID: ${String(deviceId).slice(0, 14)}…` }),

@@ -85,22 +85,44 @@ export function createAssetService({ repos, getDb = () => getDatabase() }) {
 
   async function getAssetDataUrl(assetId) {
     if (!assetId) return null;
-    const [meta, blobRecord] = await Promise.all([
-      repos.assets.getById(assetId),
-      repos.assets.getAssetBlob(assetId)
-    ]);
-    if (!meta || !blobRecord?.data) return null;
+    try {
+      // Include historical soft-deleted assets so previously issued bills preserve replaced logos/stamps.
+      const [meta, blobRecord] = await Promise.all([
+        repos.assets.getById(assetId, { includeDeleted: true }),
+        repos.assets.getAssetBlob(assetId)
+      ]);
+      if (!meta || !blobRecord?.data) return null;
 
-    const blob =
-      blobRecord.data instanceof Blob
-        ? blobRecord.data
-        : new Blob([blobRecord.data], { type: meta.mime_type || 'image/png' });
-    return URL.createObjectURL(blob);
+      const bytes =
+        blobRecord.data instanceof Uint8Array
+          ? blobRecord.data
+          : blobRecord.data instanceof Blob
+            ? null
+            : new Uint8Array(blobRecord.data);
+
+      if (bytes) {
+        if (bytes.byteLength === 0) return null;
+        if (meta.checksum_sha256 && globalThis.crypto?.subtle?.digest) {
+          const actualHash = await computeSha256Hex(bytes);
+          if (actualHash !== meta.checksum_sha256) {
+            return null;
+          }
+        }
+      }
+
+      const blob =
+        blobRecord.data instanceof Blob
+          ? blobRecord.data
+          : new Blob([blobRecord.data], { type: meta.mime_type || 'image/png' });
+      return blob.size > 0 ? URL.createObjectURL(blob) : null;
+    } catch {
+      return null;
+    }
   }
 
-  async function getAssetMetadata(assetId) {
+  async function getAssetMetadata(assetId, options = {}) {
     if (!assetId) return null;
-    return repos.assets.getById(assetId);
+    return repos.assets.getById(assetId, options);
   }
 
   return {

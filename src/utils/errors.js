@@ -44,5 +44,17 @@ export function getUserFriendlyErrorMessage(error) {
   if (error?.name === 'ConstraintError') {
     return 'A record with this unique identifier already exists.';
   }
+  if (error?.name === 'VersionError') {
+    return 'Another browser version of Nikhil Transports updated the local database. Please close old tabs and reload.';
+  }
+  if (error?.name === 'InvalidStateError' || error?.name === 'TransactionInactiveError') {
+    return 'Local storage connection was interrupted or closed. Please retry your action or reload the app.';
+  }
+  if (error?.name === 'UnknownError') {
+    return 'Browser local IndexedDB storage is temporarily unavailable. Check available disk space and browser permissions.';
+  }
+  if (error?.name === 'AbortError') {
+    return 'The local database operation was cancelled safely without modifying saved records.';
+  }
   return error?.message || 'An unexpected error occurred.';
 }

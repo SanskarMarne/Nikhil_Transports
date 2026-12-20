@@ -2,7 +2,7 @@ import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/components.css';
 
-import { getDatabase } from './database/db.js';
+import { checkDatabaseHealth, getDatabase } from './database/db.js';
 import { createRepositories } from './repositories/index.js';
 import { createAssetService } from './services/assets/assetService.js';
 import { createBusinessProfileService } from './services/master/businessProfileService.js';
@@ -15,7 +15,6 @@ import { createInvoiceNumberService } from './services/billing/invoiceNumberServ
 import { createBillFoundationService } from './services/billing/billFoundationService.js';
 import { createLocalBillService } from './services/billing/localBillService.js';
 import { createMonthlyBillService } from './services/billing/monthlyBillService.js';
-import { createBillPdfService } from './services/pdf/billPdfService.js';
 import { createFolderService } from './services/folders/folderService.js';
 import { createAppShell } from './app/navigation.js';
 import { createRouter } from './app/router.js';
@@ -49,8 +48,17 @@ async function bootstrap() {
     showToast(getUserFriendlyErrorMessage(event.reason), 'error');
   });
 
-  // Initialize local IndexedDB, repositories, and Phase 2 services.
-  await getDatabase();
+  // Initialize local IndexedDB, run non-destructive health check, and wire services.
+  const db = await getDatabase();
+  const dbHealth = await checkDatabaseHealth(db);
+  if (!dbHealth.healthy) {
+    showToast(
+      `Local storage health warning (${dbHealth.error || `${dbHealth.missingStores.length} missing store(s)`}). Export/check backup before clearing site data.`,
+      'error',
+      9000
+    );
+  }
+
   const repos = createRepositories();
   const assetService = createAssetService({ repos });
   const companyService = createCompanyService({ repos });
@@ -64,8 +72,23 @@ async function bootstrap() {
   });
   const localBillService = createLocalBillService({ repos, billFoundationService });
   const monthlyBillService = createMonthlyBillService({ repos, billFoundationService });
-  const billPdfService = createBillPdfService({ repos, billFoundationService });
   const folderService = createFolderService({ repos });
+
+  // Lazy-load offline jsPDF + Noto Sans engine on demand so initial cold startup stays fast.
+  let pdfServicePromise = null;
+  function getPdfService() {
+    if (!pdfServicePromise) {
+      pdfServicePromise = import('./services/pdf/billPdfService.js').then(
+        ({ createBillPdfService }) => createBillPdfService({ repos, billFoundationService })
+      );
+    }
+    return pdfServicePromise;
+  }
+
+  const billPdfService = {
+    generateBillPdf: async (billId, options) => (await getPdfService()).generateBillPdf(billId, options),
+    downloadBillPdf: async (billId, options) => (await getPdfService()).downloadBillPdf(billId, options)
+  };
 
   const services = {
     assetService,
@@ -111,6 +134,14 @@ async function bootstrap() {
     deferredInstallPrompt = null;
     shell.setInstallAvailable(false);
     showToast('App installed successfully. Works offline.', 'success');
+  });
+
+  window.addEventListener('offline', () => {
+    showToast('Internet disconnected — continuing cleanly in offline mode using local IndexedDB.', 'info', 4500);
+  });
+
+  window.addEventListener('online', () => {
+    showToast('Internet reconnected. All local bills and data stay stored on this device.', 'success', 4000);
   });
 
   async function renderCurrentRoute(route) {

@@ -1,6 +1,7 @@
 import { formatDisplayDate, isValidDateString } from '../../utils/dates.js';
 import { NotFoundError, ValidationError } from '../../utils/errors.js';
 import { amountInWordsINR, formatPaiseNumber } from '../../utils/money.js';
+import { computeSha256Hex } from '../assets/assetService.js';
 import { loadPdfFonts } from './pdfFontLoader.js';
 import {
   A4_PORTRAIT,
@@ -783,12 +784,36 @@ export function renderBillPdfDocument(model, { fonts, logoImage = null, stampIma
 export function createBillPdfService({ repos, billFoundationService, customFonts = null }) {
   async function loadAssetForPdf(assetId) {
     if (!assetId) return null;
-    const [meta, blobRecord] = await Promise.all([
-      repos.assets.getById(assetId, { includeDeleted: true }),
-      repos.assets.getAssetBlob(assetId)
-    ]);
-    if (!blobRecord?.data) return null;
-    return preparePdfImage(blobRecord.data, meta?.mime_type || 'image/png');
+    try {
+      const [meta, blobRecord] = await Promise.all([
+        repos.assets.getById(assetId, { includeDeleted: true }),
+        repos.assets.getAssetBlob(assetId)
+      ]);
+      if (!blobRecord?.data) return null;
+
+      const bytes =
+        blobRecord.data instanceof Uint8Array
+          ? blobRecord.data
+          : blobRecord.data instanceof ArrayBuffer
+            ? new Uint8Array(blobRecord.data)
+            : typeof Blob !== 'undefined' &&
+                blobRecord.data instanceof Blob &&
+                typeof blobRecord.data.arrayBuffer === 'function'
+              ? new Uint8Array(await blobRecord.data.arrayBuffer())
+              : null;
+      if (!bytes) return null;
+
+      if (meta?.checksum_sha256 && globalThis.crypto?.subtle?.digest) {
+        const actualHash = await computeSha256Hex(bytes);
+        if (actualHash !== meta.checksum_sha256) {
+          return null;
+        }
+      }
+
+      return await preparePdfImage(bytes, meta?.mime_type || 'image/png');
+    } catch {
+      return null;
+    }
   }
 
   /**

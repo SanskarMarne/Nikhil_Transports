@@ -73,12 +73,11 @@ Build in small, testable phases. Do not generate the whole application in one pa
 
 **Exit criteria:** cross-folder All Bills and deletion safety tests pass.
 
-## Phase 6 — Offline hardening
-- App-shell caching.
-- Storage persistence request and quota display.
-- Offline tests on Windows and Android.
-- File download/share behaviour tests.
-- Error recovery.
+## Phase 6 — Offline hardening *(Completed)*
+- Hardened Service Worker offline navigation/static asset fallbacks and safe controller reload on update (`service-worker.js`, `src/services/pwa/swRegister.js`).
+- Non-destructive IndexedDB health check (`checkDatabaseHealth`), stale connection auto-recovery, and clear IDB error mapping (`src/database/db.js`, `src/utils/errors.js`).
+- Historical soft-deleted asset lookup + SHA-256 checksum/corrupt-image resilience across previews and PDF generation (`src/services/assets/assetService.js`, `src/services/pdf/pdfEngine.js`, `src/services/pdf/billPdfService.js`).
+- Lazy-loaded PDF chunk for faster initial startup while precaching every offline JS/font chunk into `dist/service-worker.js`.
 
 **Exit criteria:** documented supported browser matrix and offline acceptance suite passes.
 

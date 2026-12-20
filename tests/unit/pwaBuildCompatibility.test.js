@@ -41,6 +41,9 @@ describe('PWA and GitHub Pages subdirectory compatibility', () => {
     for (const u of urls) {
       expect(u.startsWith('./')).toBe(true);
     }
+    expect(urls.some((u) => u.includes('NotoSans_400Regular') && u.endsWith('.ttf'))).toBe(true);
+    expect(urls.some((u) => u.includes('NotoSans_700Bold') && u.endsWith('.ttf'))).toBe(true);
+    expect(urls.some((u) => u.includes('billPdfService') && u.endsWith('.js'))).toBe(true);
     expect(distSw).toMatch(/const CACHE_VERSION = 'v1\.0\.0-[a-z0-9]+';/);
   });
 });
